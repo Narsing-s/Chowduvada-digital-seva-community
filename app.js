@@ -150,7 +150,22 @@ async function refreshAuth(user) {
     await loadMyComplaints();
     await loadResidentNotifications();
     await loadSuggestions();
-    if (isAdmin) { await loadAdminComplaints(); await loadAdminSuggestions(); await loadAdminProjects(); await loadAdminVillageLife(); await loadAdminMetrics(); openAdminPortal(); }
+    if (isAdmin) {
+      // Populate every admin workspace as soon as the authorised session is ready.
+      // This avoids tabs appearing blank until a user manually opens each section.
+      await Promise.all([
+        loadAdminComplaints(),
+        loadAdminSuggestions(),
+        loadAdminProjects(),
+        loadAdminVillageLife(),
+        loadAdminContent('public_notices'),
+        loadAdminContent('public_services'),
+        loadAdminContent('village_events'),
+        loadAdminContent('emergency_contacts'),
+        loadAdminMetrics()
+      ]);
+      openAdminPortal();
+    }
   }
 }
 async function loadPublicContent() {
@@ -220,8 +235,16 @@ function renderVillageLife(rows) {
 }
 async function loadAdminVillageLife() {
   if(!isAdmin) return;
-  const {data,error}=await supabase.from('village_life_content').select('*').order('section').order('display_order').order('updated_at',{ascending:false});
-  if(error) { feedback('#adminVillageLifeFeedback','Could not load village life content: '+error.message,true); return; }
+  let data;
+  try {
+    const result=await supabase.from('village_life_content').select('*').order('section').order('display_order').order('updated_at',{ascending:false});
+    if(result.error) throw result.error;
+    data=result.data||[];
+  } catch(error) {
+    feedback('#adminVillageLifeFeedback','Could not load village life content: '+error.message,true);
+    showEmpty('#adminVillageLifeList','Village Life records could not be loaded. Check administrator permissions and refresh. '+error.message);
+    return;
+  }
   const root=$('#adminVillageLifeList');
   if(!root) return;
   root.innerHTML=(data||[]).length ? data.map(item=>{
