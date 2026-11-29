@@ -253,11 +253,25 @@ function renderEmergencyContacts(rows) {
   $('#emergencyList').innerHTML = rows.map(c=>'<article class="data-card"><div class="data-meta">VERIFIED PUBLIC CONTACT</div><h3>'+esc(c.service_name)+'</h3><p>'+(c.address?esc(c.address)+'<br>':'')+esc(c.notes||'')+'</p><a href="tel:'+esc(c.phone)+'">'+esc(c.phone)+'</a>'+(c.alternate_phone?'<p><a href="tel:'+esc(c.alternate_phone)+'">'+esc(c.alternate_phone)+'</a></p>':'')+'</article>').join('');
 }
 async function loadMyComplaints() {
-  const {data,error}=await supabase.from('complaints').select('id,tracking_code,category,subject,description,village_area,ward_number,status,submitted_at,updated_at').order('submitted_at',{ascending:false});
+  const [{data,error},{data:ratings}] = await Promise.all([
+    supabase.from('complaints').select('id,tracking_code,category,subject,description,village_area,ward_number,status,submitted_at,updated_at').order('submitted_at',{ascending:false}),
+    supabase.from('complaint_feedback').select('complaint_id,rating')
+  ]);
   if(error) return showEmpty('#myComplaints','Could not load your complaints. Please refresh and try again.');
   if(!data?.length) return showEmpty('#myComplaints',currentLanguage()==='te'?'మీరు ఇంకా ఫిర్యాదు సమర్పించలేదు.':'You have not submitted a complaint yet.');
-  $('#myComplaints').innerHTML=data.map(c=>'<article class="complaint-item"><div class="row-meta"><span class="data-meta">'+esc(c.tracking_code)+'</span><span class="complaint-status '+esc(c.status)+'">'+esc(statusName(c.status))+'</span></div><h4>'+esc(c.subject)+'</h4><p>'+esc(categoryName(c.category))+' · Ward '+esc(c.ward_number??'—')+' · '+esc(c.village_area||'Chowduvada')+'<br>'+esc(fmtDate(c.submitted_at))+'</p><button type="button" data-view-complaint="'+esc(c.id)+'">'+(currentLanguage()==='te'?'పురోగతి చూడండి':'View progress')+' →</button><div id="timeline-'+esc(c.id)+'" class="timeline hidden"></div></article>').join('');
-  $$('[data-view-complaint]').forEach(button=>button.addEventListener('click',()=>toggleTimeline(button.dataset.viewComplaint)));
+  const rated=new Map((ratings||[]).map(row=>[row.complaint_id,row.rating]));
+  $('#myComplaints').innerHTML=data.map(c=>{
+    const canRate=['resolved','closed'].includes(c.status)&&!rated.has(c.id);
+    const rating=rated.get(c.id);
+    return '<article class="complaint-item"><div class="row-meta"><span class="data-meta">'+esc(c.tracking_code)+'</span><span class="complaint-status '+esc(c.status)+'">'+esc(statusName(c.status))+'</span></div><h4>'+esc(c.subject)+'</h4><p>'+esc(categoryName(c.category))+' · Ward '+esc(c.ward_number??'—')+' · '+esc(c.village_area||'Chowduvada')+'<br>'+esc(fmtDate(c.submitted_at))+'</p><button type="button" data-view-complaint="'+esc(c.id)+'">'+(currentLanguage()==='te'?'పురోగతి చూడండి':'View progress')+' →</button><div id="timeline-'+esc(c.id)+'" class="timeline hidden"></div>'+(canRate?'<form class="feedback-rating" data-complaint-feedback="'+esc(c.id)+'"><label>Rate resolution <select name="rating" required><option value="">Choose</option><option value="5">★★★★★ Excellent</option><option value="4">★★★★ Good</option><option value="3">★★★ Average</option><option value="2">★★ Needs improvement</option><option value="1">★ Poor</option></select></label><textarea name="feedback" maxlength="1000" placeholder="Optional feedback"></textarea><button type="submit">Send feedback</button></form>':rating?'<p class="muted">Your resolution rating: '+esc(rating)+'/5</p>':'')+'</article>';
+  }).join('');
+  $('[data-view-complaint]').forEach(button=>button.addEventListener('click',()=>toggleTimeline(button.dataset.viewComplaint)));
+  $('[data-complaint-feedback]').forEach(form=>form.addEventListener('submit',async event=>{
+    event.preventDefault();const values=Object.fromEntries(new FormData(form).entries());
+    const {error:saveError}=await supabase.from('complaint_feedback').insert({complaint_id:form.dataset.complaintFeedback,user_id:currentUser.id,rating:Number(values.rating),feedback:values.feedback.trim()||null});
+    if(saveError){feedback(form,saveError.message,true);return;}
+    feedback(form,'Thank you for rating the resolution.');await loadMyComplaints();
+  }));
 }
 async function toggleTimeline(id) {
   const root=$('#timeline-'+id);
@@ -328,6 +342,14 @@ async function submitSuggestion(event) {
   feedback('#suggestionFeedback',error?error.message:'Thank you. Your suggestion has been submitted.',Boolean(error));
   if(!error){event.currentTarget.reset();await loadSuggestions();}
 }
+async function loadAdminAudit() {
+  if(!isAdmin)return;
+  const root=$('#adminAuditRecords');if(!root)return;
+  const {data,error}=await supabase.from('admin_audit_log').select('id,actor_id,table_name,record_id,action,changed_fields,created_at').order('created_at',{ascending:false}).limit(100);
+  if(error){root.innerHTML='<div class="empty-state">'+esc(error.message)+'</div>';return;}
+  if(!data?.length){root.innerHTML='<div class="empty-state">No administrator changes have been recorded yet.</div>';return;}
+  root.innerHTML=data.map(row=>'<article class="admin-record"><div class="admin-record-main"><div class="admin-record-meta"><span>'+esc(row.action)+'</span><span>'+esc(row.table_name)+'</span></div><h4>'+esc(row.record_id||'Record')+'</h4><p>Changed fields: '+esc((row.changed_fields||[]).join(', ')||'—')+'</p><div class="admin-audit-meta"><span>Admin ID: '+esc(row.actor_id||'Unknown')+'</span><span>'+esc(fmtDate(row.created_at))+'</span></div></div></article>').join('');
+}
 async function loadAdminMetrics() {
   const [all,open,resolved,projects]=await Promise.all([
     supabase.from('complaints').select('id',{count:'exact',head:true}),
@@ -373,10 +395,10 @@ async function loadAdminSuggestions() {
   }));
 }
 async function loadAdminComplaints() {
-  const {data,error}=await supabase.from('complaints').select('id,tracking_code,category,subject,description,village_area,ward_number,contact_name,contact_phone,status,submitted_at').order('submitted_at',{ascending:true}).limit(100);
+  const {data,error}=await supabase.from('complaints').select('id,tracking_code,category,subject,description,village_area,ward_number,contact_name,contact_phone,status,priority,submitted_at').order('submitted_at',{ascending:true}).limit(100);
   if(error)return showEmpty('#adminComplaints',error.message);
   if(!data?.length)return showEmpty('#adminComplaints','No complaints have been submitted yet.');
-  $('#adminComplaints').innerHTML=data.map(c=>'<article class="complaint-item"><div class="row-meta"><span class="data-meta">'+esc(c.tracking_code)+'</span><span class="complaint-status">'+esc(statusName(c.status))+'</span></div><h4>'+esc(c.subject)+'</h4><p>'+esc(categoryName(c.category))+' · Ward '+esc(c.ward_number??'—')+' · '+esc(c.village_area||'Area not provided')+'<br>'+esc(c.contact_name||'Resident')+(c.contact_phone?' · '+esc(c.contact_phone):'')+'<br>'+esc(c.description)+'</p><form class="admin-complaint-actions" data-admin-update="'+esc(c.id)+'"><select name="status">'+Object.keys(statusNames).map(s=>'<option value="'+s+'" '+(s===c.status?'selected':'')+'>'+esc(statusName(s))+'</option>').join('')+'</select><textarea name="public_note" rows="2" required placeholder="Public update visible to the resident"></textarea><button type="submit">Save status update</button><p class="form-feedback"></p></form></article>').join('');
+  $('#adminComplaints').innerHTML=data.map(c=>{const ageDays=Math.floor((Date.now()-new Date(c.submitted_at).getTime())/86400000);const overdue=!['resolved','closed','rejected'].includes(c.status)&&ageDays>=7;return '<article class="complaint-item"><div class="row-meta"><span class="data-meta">'+esc(c.tracking_code)+'</span><span class="complaint-status">'+esc(statusName(c.status))+'</span>'+(overdue?'<span class="complaint-escalation">Needs attention · '+ageDays+' days</span>':'')+'<span class="data-meta">Priority: '+esc(c.priority||'normal')+'</span></div><h4>'+esc(c.subject)+'</h4><p>'+esc(categoryName(c.category))+' · Ward '+esc(c.ward_number??'—')+' · '+esc(c.village_area||'Area not provided')+'<br>'+esc(c.contact_name||'Resident')+(c.contact_phone?' · '+esc(c.contact_phone):'')+'<br>'+esc(c.description)+'</p><form class="admin-complaint-actions" data-admin-update="'+esc(c.id)+'"><select name="status">'+Object.keys(statusNames).map(s=>'<option value="'+s+'" '+(s===c.status?'selected':'')+'>'+esc(statusName(s))+'</option>').join('')+'</select><textarea name="public_note" rows="2" required placeholder="Public update visible to the resident"></textarea><button type="submit">Save status update</button><p class="form-feedback"></p></form></article>').join('');
   $$('[data-admin-update]').forEach(form=>form.addEventListener('submit',async event=>{
     event.preventDefault();const formEl=event.currentTarget;const v=Object.fromEntries(new FormData(formEl).entries());
     const {data:savedUpdate,error:insertError}=await supabase.from('complaint_updates').insert({complaint_id:formEl.dataset.adminUpdate,actor_id:currentUser.id,status:v.status,public_note:v.public_note.trim()}).select('id').single();
@@ -640,6 +662,7 @@ function bindAuthForms() {
     else if(target==='events') await loadAdminContent('village_events');
     else if(target==='emergency') await loadAdminContent('emergency_contacts');
     else if(target==='village-life') await loadAdminVillageLife();
+    else if(target==='audit') await loadAdminAudit();
     else if(target==='overview') await loadAdminMetrics();
   }));
   $('#profileOpenBtn')?.addEventListener('click',()=>{ $('#profileModal')?.classList.remove('hidden'); $('#profileEditPanel')?.classList.remove('hidden'); $$('[data-profile-panel]').forEach(b=>b.classList.toggle('active',b.dataset.profilePanel==='profileEditPanel')); });
@@ -838,6 +861,29 @@ function addLiveContainers() {
     suggestion.appendChild(node);
   }
 }
+function bindVillagePlusTools(){
+  const search=$('#globalSearch'),clear=$('#clearGlobalSearch'),status=$('#globalSearchFeedback');
+  const searchable=()=>$('#servicesList > *, #emergencyList > *, #developmentList > *, #noticesList > *, #eventsList > *, #villageLifePublic > *, #villageProfileStats > *');
+  const runSearch=()=>{
+    const term=(search?.value||'').trim().toLocaleLowerCase();
+    let shown=0;
+    searchable().forEach(item=>{const match=!term||item.textContent.toLocaleLowerCase().includes(term);item.hidden=!match;if(match&&term)shown++;});
+    if(status)status.textContent=term?(shown+' matching items found in published village information.'): 'Search published village information and services.';
+  };
+  search?.addEventListener('input',runSearch);clear?.addEventListener('click',()=>{if(search)search.value='';runSearch();search?.focus();});
+  const voice=$('#complaintVoiceBtn'),voiceStatus=$('#voiceInputStatus'),description=$('#complaintForm textarea[name="description"]');
+  voice?.addEventListener('click',()=>{
+    const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!Recognition){if(voiceStatus)voiceStatus.textContent='Voice typing is not supported in this browser. Use your keyboard microphone instead.';return;}
+    const recognition=new Recognition();recognition.lang=currentLanguage()==='te'?'te-IN':'en-IN';recognition.interimResults=false;recognition.maxAlternatives=1;
+    voice.disabled=true;if(voiceStatus)voiceStatus.textContent='Listening… speak clearly.';
+    recognition.onresult=event=>{const spoken=event.results?.[0]?.[0]?.transcript||'';if(description)description.value=(description.value?description.value+' ':'')+spoken;if(voiceStatus)voiceStatus.textContent='Voice text added. Please review it before submitting.';};
+    recognition.onerror=event=>{if(voiceStatus)voiceStatus.textContent='Voice input unavailable: '+event.error+'. You can type your complaint.';};
+    recognition.onend=()=>{voice.disabled=false;};
+    recognition.start();
+  });
+  if('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('./service-worker.js').catch(error=>console.info('Offline support is unavailable in this browser:',error));
+}
 function bindLanguageUpdates() {
   window.addEventListener('languagechange',async()=>{
     if(currentUser){await loadMyComplaints();if(isAdmin){await loadAdminComplaints();await loadAdminSuggestions();await loadAdminProjects();await loadAdminVillageLife();await loadAdminMetrics();}}
@@ -859,7 +905,7 @@ async function init() {
   const menu=$('#menuBtn');const nav=$('.desktop-nav');
   menu.addEventListener('click',()=>{const open=nav.classList.toggle('mobile-open');menu.setAttribute('aria-expanded',String(open));});
   nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('mobile-open');menu.setAttribute('aria-expanded','false');}));
-  addLiveContainers();bindAuthForms();bindAdminForms();bindLanguageUpdates();
+  addLiveContainers();bindAuthForms();bindAdminForms();bindLanguageUpdates();bindVillagePlusTools();
   $('#complaintForm').addEventListener('submit',submitComplaint);
   $('#suggestionForm').addEventListener('submit',submitSuggestion);
   bootStage='checking saved sign-in';
