@@ -804,8 +804,7 @@ function bindAuthForms() {
       tab.classList.toggle('active',active);
       tab.setAttribute('aria-selected',String(active));
     });
-    // Panels use the HTML hidden attribute as well as the .hidden utility class.
-    // Toggle both; changing only the class leaves the original hidden attribute in force.
+    // Show only the panel selected in the admin navigation. Every other workspace stays hidden.
     const workspace=$('.admin-workspace');
     const grid=$('.admin-grid');
     if(workspace) workspace.style.setProperty('display','grid','important');
@@ -816,8 +815,7 @@ function bindAuthForms() {
       grid.style.setProperty('min-height','320px','important');
     }
     $$('[data-admin-panel]').forEach(panel=>{
-      const alwaysVisible = ['services','events','emergency','village-life'].includes(panel.dataset.adminPanel);
-      const active = panel.dataset.adminPanel===target || alwaysVisible;
+      const active = panel.dataset.adminPanel===target;
       if(active) {
         panel.removeAttribute('hidden');
         panel.classList.remove('hidden');
