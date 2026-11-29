@@ -131,6 +131,7 @@ function openAdminPortal(){
   return true;
 }
 async function refreshAuth(user) {
+  const adminWasAlreadyOpen = !$('#admin')?.classList.contains('hidden');
   currentUser = user || null;
   session = user ? (await supabase.auth.getSession()).data.session : null;
   isAdmin = false;
@@ -164,7 +165,8 @@ async function refreshAuth(user) {
         loadAdminContent('emergency_contacts'),
         loadAdminMetrics()
       ]);
-      openAdminPortal();
+      // Keep the current workspace selected during auth/session refreshes.
+      if (!adminWasAlreadyOpen) openAdminPortal();
     }
   }
 }
@@ -450,10 +452,10 @@ async function loadAdminProjects() {
     const published=form.elements.published.checked;
     const payload={status:v.status,expected_completion:v.expected_completion||null,completed_date:v.completed_date||null,published,verified_by:published?currentUser.id:null,verified_at:published?new Date().toISOString():null};
     if(v.status==='completed'&&!payload.completed_date)payload.completed_date=new Date().toISOString().slice(0,10);
-    const {error:updateError}=await supabase.from('development_projects').update(payload).eq('id',form.dataset.projectUpdate);
+    const {data:savedRow,error:updateError}=await supabase.from('development_projects').update(payload).eq('id',form.dataset.projectUpdate).select('id').single();
     const target=$('.form-feedback',form);
-    if(updateError){target.textContent=updateError.message;target.classList.add('error');}
-    else {target.textContent='Project updated.';await loadAdminProjects();await loadPublicContent();await loadAdminMetrics();}
+    if(updateError||!savedRow){target.textContent=updateError?.message||'No project row was updated. Refresh and check administrator permissions.';target.classList.add('error');}
+    else {target.textContent='Project updated and verified.';await loadAdminProjects();await loadPublicContent();await loadAdminMetrics();}
   }));
 }
 async function loadAdminSuggestions() {
@@ -569,8 +571,8 @@ async function handleAdminContentAction(button) {
     form.scrollIntoView({behavior:'smooth',block:'start'});return;
   }
   if(button.dataset.contentAction==='toggle'){
-    const {error:updateError}=await supabase.from(table).update({published:!row.published}).eq('id',row.id);
-    if(updateError){feedback(cfg.feedback,updateError.message,true);return;}
+    const {data:updatedRow,error:updateError}=await supabase.from(table).update({published:!row.published}).eq('id',row.id).select('id,published').single();
+    if(updateError||!updatedRow){feedback(cfg.feedback,updateError?.message||'No record was updated. Please refresh and check administrator permissions.',true);return;}
     feedback(cfg.feedback,row.published?'Record unpublished.':'Record published.');
     await loadAdminContent(table);await loadPublicContent();return;
   }
@@ -583,15 +585,28 @@ async function handleAdminContentAction(button) {
 }
 async function adminSubmit(form,event,table,build,feedbackId) {
   event.preventDefault();
-  const values=Object.fromEntries(new FormData(form).entries());
-  const payload=build(values);
-  const id=values.id||null;
-  if(id)delete payload.created_by;
-  const result=id
-    ? await supabase.from(table).update(payload).eq('id',id)
-    : await supabase.from(table).insert(payload);
-  feedback(feedbackId,result.error?result.error.message:(id?'Updated successfully.':'Saved successfully.'),Boolean(result.error));
-  if(!result.error){form.reset();delete form.dataset.editing;await loadAdminContent(table);await loadPublicContent();}
+  const submit=form.querySelector('button[type="submit"]');
+  if(submit)submit.disabled=true;
+  try {
+    const values=Object.fromEntries(new FormData(form).entries());
+    const payload=build(values);
+    const id=values.id||null;
+    if(id)delete payload.created_by;
+    const result=id
+      ? await supabase.from(table).update(payload).eq('id',id).select('id').single()
+      : await supabase.from(table).insert(payload).select('id').single();
+    if(result.error||!result.data){
+      feedback(feedbackId,result.error?.message||'No record was saved. Refresh and verify administrator permissions.',true);
+      return;
+    }
+    feedback(feedbackId,id?'Updated successfully.':'Saved successfully.');
+    form.reset();delete form.dataset.editing;
+    await loadAdminContent(table);await loadPublicContent();
+  } catch(error) {
+    feedback(feedbackId,'Save failed: '+(error?.message||String(error)),true);
+  } finally {
+    if(submit)submit.disabled=false;
+  }
 }
 function bindAdminContentActions() {
   $('#admin')?.addEventListener('click',event=>{
@@ -1056,6 +1071,12 @@ async function init() {
   try { await loadPublicContent(); }
   catch(error) { console.error('Public information could not be loaded:',error); }
   supabase.auth.onAuthStateChange((event,newSession)=>{
+    if(event==='TOKEN_REFRESHED'){
+      // Routine token renewal must not rebuild the admin portal or reset its tab.
+      session=newSession||null;
+      if(newSession?.user)currentUser=newSession.user;
+      return;
+    }
     if(event==='SIGNED_OUT') isPasswordRecovery=false;
     if(event==='PASSWORD_RECOVERY'){ isPasswordRecovery=true; $('#authForms')?.classList.remove('hidden'); $('#signInForm')?.classList.add('hidden'); $('#signUpForm')?.classList.add('hidden'); $('#recoveryPasswordForm')?.classList.remove('hidden'); }
     setTimeout(()=>refreshAuth(newSession?.user||null).catch(error=>console.error('Session update failed:',error)),0);
