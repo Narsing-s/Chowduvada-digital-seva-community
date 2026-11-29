@@ -380,10 +380,11 @@ function bindAuthForms() {
     const submit=$('button[type="submit"]',form);submit.disabled=true;
     feedback('#deleteAccountFeedback','Verifying your password…');
     const {error:reauthError}=await supabase.auth.signInWithPassword({email:currentUser.email,password:values.password});
-    if(reauthError){feedback('#deleteAccountFeedback','Password verification failed: '+reauthError.message,true);submit.disabled=false;return;}
+    if(reauthError){$('#deleteAccountPanel')?.classList.remove('hidden');feedback('#deleteAccountFeedback','Password verification failed: '+reauthError.message,true);submit.disabled=false;return;}
+    $('#deleteAccountPanel')?.classList.remove('hidden');
     feedback('#deleteAccountFeedback','Deleting your account and private data securely…');
     const {data,error}=await supabase.functions.invoke('delete-account',{method:'POST'});
-    if(error||!data?.success){feedback('#deleteAccountFeedback',data?.error||error?.message||'Account deletion failed. Please try again.',true);submit.disabled=false;return;}
+    if(error||!data?.success){$('#deleteAccountPanel')?.classList.remove('hidden');feedback('#deleteAccountFeedback',data?.error||error?.message||'Account deletion failed. Please try again.',true);submit.disabled=false;return;}
     await supabase.auth.signOut({scope:'local'});
     await refreshAuth(null);
     form.reset();
