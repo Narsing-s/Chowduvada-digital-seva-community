@@ -38,7 +38,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp index.html styles.css app.js advanced.js advanced.css complaint-upgrade.css village-plus.js village-plus.css admin-workspace-fallback-v37.js privacy.html terms.html manifest.webmanifest service-worker.js icon.svg dist/
+          cp index.html styles.css app.js app-v38.js advanced.js advanced.css complaint-upgrade.css village-plus.js village-plus.css admin-workspace-fallback-v37.js privacy.html terms.html manifest.webmanifest service-worker.js icon.svg dist/
           test -s dist/index.html
           test -s dist/village-plus.js
           test -s dist/village-plus.css
