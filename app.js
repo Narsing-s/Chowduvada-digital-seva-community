@@ -83,6 +83,7 @@ function updateAuthUI() {
   const adminButton=$('#adminOpenBtn');
   adminButton?.classList.toggle('hidden',!isAdmin);
   if(adminButton){ const label=adminButton.querySelector('span'); if(label) label.textContent='Admin portal'; adminButton.setAttribute('aria-label','Open admin portal'); }
+  $('#admin')?.classList.toggle('hidden',!isAdmin);
   $('#profileEmail').textContent = currentUser?.email || '';
   if (signedIn) { const form=$('#profileEditForm'); if(form && !form.dataset.loaded){form.elements.display_name.value=currentUser.user_metadata?.display_name||currentUser.user_metadata?.full_name||currentUser.email?.split('@')[0]||'';form.elements.phone.value=currentUser.user_metadata?.phone||'';} }
   $('#signOutBtn')?.classList.toggle('hidden', !signedIn);
@@ -131,22 +132,74 @@ async function refreshAuth(user) {
     }
     await loadMyComplaints();
     await loadSuggestions();
-    if (isAdmin) { await loadAdminComplaints(); await loadAdminSuggestions(); await loadAdminProjects(); await loadAdminMetrics(); }
+    if (isAdmin) { await loadAdminComplaints(); await loadAdminSuggestions(); await loadAdminProjects(); await loadAdminVillageLife(); await loadAdminMetrics(); }
   }
 }
 async function loadPublicContent() {
-  const [projects, notices, events, services, contacts] = await Promise.all([
+  const [projects, notices, events, services, contacts, villageLife] = await Promise.all([
     supabase.from('development_projects').select('*').eq('published', true).order('updated_at',{ascending:false}),
     supabase.from('public_notices').select('*').eq('published', true).or('starts_at.is.null,starts_at.lte.'+new Date().toISOString()).or('expires_at.is.null,expires_at.gte.'+new Date().toISOString()).order('created_at',{ascending:false}),
     supabase.from('village_events').select('*').eq('published', true).order('starts_at',{ascending:true}),
     supabase.from('public_services').select('*').eq('published', true).order('service_name'),
-    supabase.from('emergency_contacts').select('*').eq('published', true).order('display_order')
+    supabase.from('emergency_contacts').select('*').eq('published', true).order('display_order'),
+    supabase.from('village_life_content').select('*').eq('published', true).order('display_order').order('updated_at',{ascending:false})
   ]);
   renderProjects(projects.data || []);
   renderNotices(notices.data || []);
   renderEvents(events.data || []);
   renderServices(services.data || []);
   renderEmergencyContacts(contacts.data || []);
+  renderVillageLife(villageLife.data || []);
+}
+const villageLifeSections = {
+  profile:['Village profile','గ్రామ ప్రొఫైల్'], temple:['Temples','దేవాలయాలు'],
+  tradition:['Traditions','సంప్రదాయాలు'], festival:['Festivals','పండుగలు'],
+  place:['Places','ప్రదేశాలు'], gallery:['Gallery','చిత్రాలు'], useful_info:['Useful information','ఉపయోగకరమైన సమాచారం']
+};
+function safeExternalUrl(value) {
+  const url=String(value||'').trim();
+  return /^https?:\\/\\//i.test(url) ? url : '';
+}
+function renderVillageLife(rows) {
+  const profile=(rows||[]).filter(item=>item.section==='profile');
+  const stories=(rows||[]).filter(item=>item.section!=='profile');
+  const stats=$('#villageProfileStats');
+  const details=$('#villageProfileDetails');
+  const publicRoot=$('#villageLifePublic');
+  if(stats) stats.innerHTML=profile.length ? profile.map(item=>{
+    const label=item.data_label || (currentLanguage()==='te'?item.title_te:item.title) || item.title;
+    const value=item.data_value || item.title;
+    const historical=item.is_historical ? '<span class="village-history-tag">Historical data</span>' : '';
+    const source=safeExternalUrl(item.source_url);
+    return '<article><small>'+esc(label)+'</small><b>'+esc(value)+'</b><span>'+esc(currentLanguage()==='te'?(item.description_te||item.description||''):(item.description||item.description_te||''))+'</span>'+historical+(source?'<a href="'+esc(source)+'" target="_blank" rel="noopener">Source ↗</a>':'')+'</article>';
+  }).join('') : '<div class="empty-state">Village profile information will appear after an authorised admin publishes it.</div>';
+  if(details) details.innerHTML='';
+  if(publicRoot) {
+    if(!stories.length) { publicRoot.innerHTML='<div class="empty-state">Temples, traditions, festivals, places, gallery and useful village information will appear here when published by the village team.</div>'; return; }
+    const groups=[...new Set(stories.map(item=>item.section))];
+    publicRoot.innerHTML=groups.map(section=>{
+      const items=stories.filter(item=>item.section===section);
+      const heading=(villageLifeSections[section]||[section,section])[currentLanguage()==='te'?1:0];
+      return '<section class="village-life-group"><div class="village-life-group-head"><span>'+esc(heading)+'</span><small>'+items.length+'</small></div><div class="village-life-cards">'+items.map(item=>{
+        const title=currentLanguage()==='te'?(item.title_te||item.title):item.title;
+        const description=currentLanguage()==='te'?(item.description_te||item.description):(item.description||item.description_te);
+        const imageUrl=safeExternalUrl(item.image_url),source=safeExternalUrl(item.source_url);
+        return '<article class="village-life-card">'+(imageUrl?'<img loading="lazy" src="'+esc(imageUrl)+'" alt="'+esc(title)+'">':'')+'<div><h3>'+esc(title)+'</h3>'+(description?'<p>'+esc(description)+'</p>':'')+(item.location?'<small>⌖ '+esc(item.location)+'</small>':'')+(source?'<a href="'+esc(source)+'" target="_blank" rel="noopener">Reference ↗</a>':'')+'</div></article>';
+      }).join('')+'</div></section>';
+    }).join('');
+  }
+}
+async function loadAdminVillageLife() {
+  if(!isAdmin) return;
+  const {data,error}=await supabase.from('village_life_content').select('*').order('section').order('display_order').order('updated_at',{ascending:false});
+  if(error) { feedback('#adminVillageLifeFeedback','Could not load village life content: '+error.message,true); return; }
+  const root=$('#adminVillageLifeList');
+  if(!root) return;
+  root.innerHTML=(data||[]).length ? data.map(item=>{
+    const section=(villageLifeSections[item.section]||[item.section,item.section])[0];
+    return '<article class="village-admin-item"><div><small>'+esc(section)+' · '+(item.published?'Published':'Draft')+'</small><h4>'+esc(item.title)+'</h4><p>'+esc(item.data_label?item.data_label+': '+(item.data_value||''):item.description||'')+'</p></div><div class="village-admin-actions"><button type="button" data-village-action="edit" data-id="'+esc(item.id)+'">Edit</button><button type="button" data-village-action="toggle" data-id="'+esc(item.id)+'">'+(item.published?'Unpublish':'Publish')+'</button><button type="button" data-village-action="delete" data-id="'+esc(item.id)+'">Delete</button></div></article>';
+  }).join('') : '<div class="empty-state">No village life entries yet. Add the first verified item above.</div>';
+  root.dataset.loaded='true';
 }
 function renderProjects(rows) {
   const root = $('#developmentList');
@@ -401,6 +454,63 @@ function bindAdminForms() {
       published:form.elements.published.checked,created_by:currentUser.id
     }),'#adminEventFeedback');
   });
+  $('#adminVillageLifeForm')?.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(!isAdmin || !currentUser) return feedback('#adminVillageLifeFeedback','Administrator access is required.',true);
+    const form=event.currentTarget, v=Object.fromEntries(new FormData(form).entries());
+    const id=v.id||null;
+    const title=v.title.trim();
+    if(!title) return feedback('#adminVillageLifeFeedback','Enter a title.',true);
+    const slug=v.slug || (title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,48)||'village-item')+'-'+Date.now();
+    const payload={
+      slug,section:v.section,title,title_te:v.title_te.trim()||null,
+      description:v.description.trim()||null,description_te:v.description_te.trim()||null,
+      data_label:v.data_label.trim()||null,data_value:v.data_value.trim()||null,
+      location:v.location.trim()||null,image_url:safeExternalUrl(v.image_url)||null,
+      source_url:safeExternalUrl(v.source_url)||null,is_historical:form.elements.is_historical.checked,
+      published:form.elements.published.checked,display_order:Number(v.display_order||100),updated_by:currentUser.id
+    };
+    feedback('#adminVillageLifeFeedback',id?'Updating village information…':'Saving village information…');
+    const result=id
+      ? await supabase.from('village_life_content').update(payload).eq('id',id)
+      : await supabase.from('village_life_content').insert({...payload,created_by:currentUser.id});
+    if(result.error) return feedback('#adminVillageLifeFeedback',result.error.message,true);
+    form.reset();form.elements.id.value='';form.elements.slug.value='';
+    feedback('#adminVillageLifeFeedback','Saved. Published information is now reflected on the public Village Life section.');
+    await loadAdminVillageLife();await loadPublicContent();
+  });
+  $('#adminVillageLifeList')?.addEventListener('click',async event=>{
+    const button=event.target.closest('[data-village-action]');
+    if(!button || !isAdmin) return;
+    const {data:item,error}=await supabase.from('village_life_content').select('*').eq('id',button.dataset.id).single();
+    if(error || !item) return feedback('#adminVillageLifeFeedback',error?.message||'Village entry not found.',true);
+    const form=$('#adminVillageLifeForm');
+    if(button.dataset.villageAction==='edit') {
+      for(const key of ['id','slug','section','title','title_te','description','description_te','data_label','data_value','location','image_url','source_url','display_order']) if(form.elements[key]) form.elements[key].value=item[key]??'';
+      form.elements.is_historical.checked=Boolean(item.is_historical);
+      form.elements.published.checked=Boolean(item.published);
+      feedback('#adminVillageLifeFeedback','Editing: '+item.title);
+      form.scrollIntoView({behavior:'smooth',block:'start'});
+      return;
+    }
+    if(button.dataset.villageAction==='toggle') {
+      const {error:updateError}=await supabase.from('village_life_content').update({published:!item.published,updated_by:currentUser.id}).eq('id',item.id);
+      if(updateError) return feedback('#adminVillageLifeFeedback',updateError.message,true);
+      feedback('#adminVillageLifeFeedback',item.published?'Entry unpublished.':'Entry published on the public village page.');
+      await loadAdminVillageLife();await loadPublicContent();return;
+    }
+    if(button.dataset.villageAction==='delete') {
+      if(!window.confirm('Delete “'+item.title+'” permanently?')) return;
+      const {error:deleteError}=await supabase.from('village_life_content').delete().eq('id',item.id);
+      if(deleteError) return feedback('#adminVillageLifeFeedback',deleteError.message,true);
+      feedback('#adminVillageLifeFeedback','Village information deleted.');
+      await loadAdminVillageLife();await loadPublicContent();
+    }
+  });
+  $('#adminVillageLifeCancelBtn')?.addEventListener('click',()=>{
+    const form=$('#adminVillageLifeForm');form?.reset();if(form?.elements.id)form.elements.id.value='';if(form?.elements.slug)form.elements.slug.value='';
+    feedback('#adminVillageLifeFeedback','Ready for a new village information entry.');
+  });
 }
 function bindAuthForms() {
   $$('[data-auth-tab]').forEach(tab=>tab.addEventListener('click',()=>{
@@ -428,8 +538,9 @@ function bindAuthForms() {
     document.body.classList.remove('admin-portal-open');
     window.scrollTo({top:0,behavior:'smooth'});
   });
-  $$('[data-admin-tab]').forEach(button=>button.addEventListener('click',()=>{
+  $('[data-admin-tab]').forEach(button=>button.addEventListener('click',()=>{
     const target=button.dataset.adminTab;
+    if(target==='village-life') loadAdminVillageLife();
     $$('[data-admin-tab]').forEach(tab=>tab.classList.toggle('active',tab===button));
     $$('[data-admin-panel]').forEach(panel=>panel.classList.toggle('hidden',panel.dataset.adminPanel!==target));
   }));
@@ -583,7 +694,7 @@ function addLiveContainers() {
 }
 function bindLanguageUpdates() {
   window.addEventListener('languagechange',async()=>{
-    if(currentUser){await loadMyComplaints();if(isAdmin){await loadAdminComplaints();await loadAdminSuggestions();await loadAdminProjects();await loadAdminMetrics();}}
+    if(currentUser){await loadMyComplaints();if(isAdmin){await loadAdminComplaints();await loadAdminSuggestions();await loadAdminProjects();await loadAdminVillageLife();await loadAdminMetrics();}}
     await loadPublicContent();
   });
 }
