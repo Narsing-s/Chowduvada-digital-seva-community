@@ -388,3 +388,9 @@ body.admin-session{overflow:hidden!important}body.admin-session .topline,body.ad
 
 .offline-banner{max-width:1180px;margin:12px auto 0;padding:10px 16px;border:1px solid #ead8ad;border-radius:8px;background:#fff8e8;color:#775b2b;font-size:11px;line-height:1.6}
 .offline-banner[hidden]{display:none}
+
+.admin-complaint-toolbar{display:grid;grid-template-columns:minmax(180px,2fr) repeat(3,minmax(115px,1fr)) auto;gap:8px;align-items:center;margin:16px 0}
+.admin-complaint-toolbar input,.admin-complaint-toolbar select{min-width:0;width:100%;border:1px solid #dce5d9;border-radius:8px;background:#fff;padding:10px;color:#294b35;font:11px 'DM Sans','Noto Sans Telugu',sans-serif}
+.admin-complaint-toolbar small{grid-column:1/-1;color:#748174;font-size:10px}
+.admin-complaint-toolbar button{white-space:nowrap}
+@media(max-width:720px){.admin-complaint-toolbar{grid-template-columns:1fr 1fr}.admin-complaint-toolbar input{grid-column:1/-1}.admin-complaint-toolbar button{min-height:40px}.admin-complaint-toolbar select{min-height:40px}}
