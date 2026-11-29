@@ -29,6 +29,7 @@ const categoryName = value => (categoryNames[value] || [value,value])[currentLan
 let session = null;
 let currentUser = null;
 let isAdmin = false;
+let isPasswordRecovery = false;
 
 function feedback(selector, message, error = false) {
   const el = $(selector);
@@ -43,13 +44,13 @@ function showEmpty(selector, message) {
 function updateAuthUI() {
   const signedIn = Boolean(currentUser);
   document.body.classList.toggle('auth-required', !signedIn);
-  $('#authForms')?.classList.toggle('hidden', signedIn);
+  $('#authForms')?.classList.toggle('hidden', signedIn && !isPasswordRecovery);
   $('#accountControls')?.classList.toggle('hidden', !signedIn);
   $('#profileOpenBtn')?.classList.toggle('hidden', !signedIn);
   $('#profileEmail').textContent = currentUser?.email || '';
   if (signedIn) { const form=$('#profileEditForm'); if(form && !form.dataset.loaded){form.elements.display_name.value=currentUser.user_metadata?.display_name||currentUser.user_metadata?.full_name||currentUser.email?.split('@')[0]||'';form.elements.phone.value=currentUser.user_metadata?.phone||'';} }
   $('#signOutBtn')?.classList.toggle('hidden', !signedIn);
-  $('#profileModal')?.classList.add('hidden');
+  if (!signedIn) $('#profileModal')?.classList.add('hidden');
   $('#accountStatus').textContent = signedIn
     ? (currentUser.email || 'Signed in') + (isAdmin ? ' · Authorised village administrator' : ' · Resident account')
     : (currentLanguage()==='te' ? 'లాగిన్ కాలేదు' : 'Not signed in');
@@ -505,7 +506,8 @@ async function init() {
   await refreshAuth(activeSession?.user||null);
   await loadPublicContent();
   supabase.auth.onAuthStateChange((event,newSession)=>{
-    if(event==='PASSWORD_RECOVERY'){ $('#authForms')?.classList.remove('hidden'); $('#signInForm')?.classList.add('hidden'); $('#signUpForm')?.classList.add('hidden'); $('#recoveryPasswordForm')?.classList.remove('hidden'); }
+    if(event==='SIGNED_OUT') isPasswordRecovery=false;
+    if(event==='PASSWORD_RECOVERY'){ isPasswordRecovery=true; $('#authForms')?.classList.remove('hidden'); $('#signInForm')?.classList.add('hidden'); $('#signUpForm')?.classList.add('hidden'); $('#recoveryPasswordForm')?.classList.remove('hidden'); }
     setTimeout(()=>refreshAuth(newSession?.user||null),0);
   });
 }
