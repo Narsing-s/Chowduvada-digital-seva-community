@@ -69,3 +69,15 @@ No placeholder village contacts, fabricated budgets, fake events, sample complai
 - Review and publish a verified privacy contact and data-retention schedule.
 - Verify emergency numbers, government-service links, project budgets and public updates before publishing.
 - Keep email_delivery_log inaccessible to browser roles; do not add a public read policy.
+
+
+## Additional Village Plus implementation completed
+
+- Resident-controlled in-app complaint notification preference. The complaint-update trigger respects the preference and defaults to enabled for existing residents.
+- Upcoming event registration and cancellation for signed-in residents. Registrations are private to the resident and authorised admins.
+- Community business/service directory submissions with explicit consent for public display, admin review, verification timestamp and publication.
+- Project milestone timelines with English/Telugu title and description, status and target date. Only published milestones under published projects are publicly readable.
+- Separate frontend module and stylesheet; existing main application JavaScript remains untouched.
+- Additive database migrations recorded under `supabase/migrations/`.
+
+The directory and milestone admin controls are shown only after the existing `is_village_admin` RPC confirms administrator access. No public placeholder listings or event records were seeded.

@@ -141,3 +141,10 @@ After the site is live, set the Supabase Auth **Site URL** and allowed redirect 
 ## Safe Village Plus advancement
 
 The additive hardening and regression work is tracked in [docs/SAFE_VILLAGE_PLUS_ROADMAP.md](docs/SAFE_VILLAGE_PLUS_ROADMAP.md). This branch does not replace the current portal or alter resident/admin permissions. It tightens offline caching so only the static application shell is cached, corrects the account-deletion privacy wording, and adds a CI quality workflow that checks JavaScript syntax and key privacy/PWA regressions on pull requests. New database-backed capabilities are gated on a schema/RLS review and resident-versus-admin tests; no unreviewed production SQL or fake village data is introduced.
+
+
+## Village Plus features added
+
+The Village Plus upgrade adds resident notification preferences for complaint-status updates, event registration for signed-in residents, administrator-reviewed local service/business listings, and published project milestone timelines. These capabilities use separate additive tables with row-level security. Directory entries are private until administrator verification and publication; a submitter must explicitly consent to public display before submitting. Event registrations are scoped to the signed-in resident and administrators. Project milestones are visible only when both the milestone and its parent project are published.
+
+The new frontend assets are `village-plus.js` and `village-plus.css`. The service worker cache is v31 and includes these assets. The Pages deployment workflow now syntax-checks and copies the new module and stylesheet.

@@ -8,6 +8,9 @@ const sw = read('service-worker.js');
 const workflow = read('.github/workflows/deploy-pages.yml');
 const manifest = JSON.parse(read('manifest.webmanifest'));
 const advanced = read('advanced.js');
+const villagePlus = read('village-plus.js');
+const villagePlusMigration = read('supabase/migrations/20261129162834_village_plus_additive_features.sql');
+const noticeMigration = read('supabase/migrations/20261129163609_notify_residents_of_published_village_content.sql');
 const privacy = read('privacy.html');
 const terms = read('terms.html');
 
@@ -31,7 +34,19 @@ const checks = [
   ['privacy deletion statement matches actual no-email flow', privacy.includes('does not send a separate deletion-completion email') && !privacy.includes('A deletion confirmation email is sent')],
   ['privacy page explains static-only offline shell', privacy.includes('static application shell')],
   ['terms warn portal is not emergency response service', terms.includes('not an emergency response service')],
-  ['mobile viewport is present', /name="viewport"/.test(html)]
+  ['mobile viewport is present', /name="viewport"/.test(html)],
+  ['Village Plus module and stylesheet loaded', html.includes('village-plus.js') && html.includes('village-plus.css')],
+  ['Village Plus assets are in PWA cache', sw.includes('./village-plus.js') && sw.includes('./village-plus.css')],
+  ['Village Plus assets copied to Pages output', workflow.includes('village-plus.js') && workflow.includes('village-plus.css')],
+  ['event registration uses authenticated user scope', villagePlus.includes('user_id:user.id') && villagePlus.includes('event_registrations')],
+  ['directory submissions are private until admin publication', villagePlus.includes('published:false') && villagePlus.includes('verified_by:user.id')],
+  ['milestones read published records only', villagePlus.includes("from('project_milestones').select") && villagePlus.includes(".eq('published',true)")],
+  ['external directory links are restricted to http(s)', villagePlus.includes("['http:','https:']")],
+  ['notification preferences scoped to signed-in account', villagePlus.includes("eq('user_id',user.id)") && villagePlus.includes("onConflict:'user_id'")],
+  ['directory requires explicit publication consent', html.includes('name="consent_public_contact"') && villagePlus.includes("consent_public_contact:d.get('consent_public_contact')==='on'")],
+  ['new feature tables enable row level security', villagePlusMigration.includes('enable row level security') && villagePlusMigration.includes('private.is_admin()')],
+  ['notice and event publication create private resident notifications', noticeMigration.includes('notify_published_village_content') && noticeMigration.includes('community_notices') && noticeMigration.includes('event_announcements')],
+  ['notification UI supports all implemented categories', app.includes('event_announcement') && app.includes('community_notice') && app.includes('complaint_update')]
 ];
 
 for (const [name, passed] of checks) console.log((passed ? 'PASS ' : 'FAIL ') + name);
