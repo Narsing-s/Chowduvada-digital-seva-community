@@ -22,7 +22,7 @@ function authEmailError(error) {
 let authEmailCooldownUntil = 0;
 function setAuthEmailCooldown(button) {
   authEmailCooldownUntil = Date.now() + 60000;
-  const buttons = [$('#emailSignInBtn'), $('#resendConfirmationBtn'), $('#forgotPasswordBtn'), $('#adminAuthEmailTestBtn')].filter(Boolean);
+  const buttons = [$('#emailSignInBtn'), $('#resendConfirmationBtn'), $('#forgotPasswordBtn'), $('#adminAuthEmailTestBtn'), $('#signUpForm button[type="submit"]')].filter(Boolean);
   buttons.forEach(item => { item.disabled = true; });
   if (button) button.textContent = 'Please wait 60 seconds';
   window.setTimeout(() => {
@@ -31,12 +31,14 @@ function setAuthEmailCooldown(button) {
     if ($('#resendConfirmationBtn')) $('#resendConfirmationBtn').textContent = 'Resend email confirmation';
     if ($('#forgotPasswordBtn')) $('#forgotPasswordBtn').textContent = 'Forgot password?';
     if ($('#adminAuthEmailTestBtn')) $('#adminAuthEmailTestBtn').textContent = 'Test sign-in email';
+    const signupButton=$('#signUpForm button[type="submit"]');
+    if(signupButton) signupButton.textContent='Create account ↗';
   }, 60000);
 }
-function checkAuthEmailCooldown() {
+function checkAuthEmailCooldown(target='#signInFeedback') {
   const remaining = Math.ceil((authEmailCooldownUntil - Date.now()) / 1000);
   if (remaining <= 0) return false;
-  feedback('#signInFeedback', 'Please wait ' + remaining + ' seconds before requesting another email.', true);
+  feedback(target, 'Please wait ' + remaining + ' seconds before requesting another email.', true);
   return true;
 }
 
@@ -687,13 +689,16 @@ function bindAuthForms() {
     if(isAdmin) openAdminPortal();
   });
   $('#signUpForm').addEventListener('submit',async event=>{
-    event.preventDefault();const v=Object.fromEntries(new FormData(event.currentTarget).entries());
+    event.preventDefault();
+    if(checkAuthEmailCooldown('#signUpFeedback')) return;
+    const form=event.currentTarget;const v=Object.fromEntries(new FormData(form).entries());
+    const submit=$('button[type="submit"]',form);submit.disabled=true;
     feedback('#signUpFeedback','Creating your account…');
     const {data,error}=await supabase.auth.signUp({email:v.email,password:v.password,options:{emailRedirectTo:authRedirectTo(),data:{display_name:v.display_name.trim(),phone:v.phone.trim()||null}}});
-    if(error)return feedback('#signUpFeedback',authEmailError(error),true);
-    if(data.user && Array.isArray(data.user.identities) && data.user.identities.length===0) return feedback('#signUpFeedback','An account already exists for this email. Please sign in or use Resend email confirmation instead of creating another account.',true);
-    if(data.session && data.user){await ensureProfile(data.user,{display_name:v.display_name,phone:v.phone});await refreshAuth(data.user);feedback('#signUpFeedback','Account created and email confirmed. Welcome to Chowduvada Digital Community.');}
-    else feedback('#signUpFeedback','Account created. We have requested an email confirmation. Open the confirmation link on this same device/browser, then sign in. If no email arrives, wait 60 seconds before using Resend confirmation.');
+    if(error){submit.disabled=false;feedback('#signUpFeedback',authEmailError(error),true);if(error.code==='over_email_send_rate_limit'||/email rate limit|only request this after/i.test(error.message||''))setAuthEmailCooldown(submit);return;}
+    if(data.user && Array.isArray(data.user.identities) && data.user.identities.length===0){submit.disabled=false;return feedback('#signUpFeedback','An account already exists for this email. Please sign in or use Resend email confirmation instead of creating another account.',true);}
+    if(data.session && data.user){submit.disabled=false;await ensureProfile(data.user,{display_name:v.display_name,phone:v.phone});await refreshAuth(data.user);feedback('#signUpFeedback','Account created and email confirmed. Welcome to Chowduvada Digital Community.');}
+    else{setAuthEmailCooldown(submit);feedback('#signUpFeedback','Account created. Confirmation email requested. Open the link on this same device/browser. Please wait 60 seconds before another email request.');}
   });
   $('#signOutBtn')?.addEventListener('click',async()=>{
     const button=$('#signOutBtn');
