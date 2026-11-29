@@ -35,7 +35,7 @@ The admin dashboard is intentionally restricted. Signing up on the website does 
 1. Open the website and create an account with the email address that should administer the village portal.
 2. Complete email verification if Supabase asks for it, then sign in.
 3. In Supabase Dashboard → Authentication → Users, find that account and copy its User UID.
-4. Open Supabase Dashboard → SQL Editor and run the following, replacing the placeholder with that exact UID:
+4. Repeat the assignment for both authorised people. Give the village president the `president` role and the Panchayat secretary the `village_admin` role. Each person must first create an account, verify their email and sign in once. Copy each person's own Auth User UID from Authentication → Users. Then run the SQL below once per person, replacing both placeholders with that person's exact UID and role:
 
 ```sql
 insert into private.admin_users (user_id, admin_role)
@@ -46,7 +46,7 @@ do update set admin_role = excluded.admin_role;
 
 5. Sign out and sign in again on the website. The authorised Community Control Room will appear.
 
-Only add people who are formally authorised to publish official village information or review residents' complaints. Roles available: `president`, `village_admin`, and `moderator`.
+Assign `president` to the formally authorised village president and `village_admin` to the formally authorised Panchayat secretary (or their formally designated administrator). Both roles can access the private complaint review queue under the existing administrator permissions. Do not assign either role until the person's identity and authority are verified. The `moderator` role is available for an additional formally authorised reviewer.
 
 ## Important privacy and trust rules
 
