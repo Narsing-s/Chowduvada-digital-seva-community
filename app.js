@@ -166,9 +166,9 @@ function renderVillageLife(rows) {
   const details=$('#villageProfileDetails');
   const publicRoot=$('#villageLifePublic');
   if(stats) stats.innerHTML=profile.length ? profile.map(item=>{
-    const label=item.data_label || (currentLanguage()==='te'?item.title_te:item.title) || item.title;
+    const label=currentLanguage()==='te'?(item.title_te||item.data_label||item.title):(item.data_label||item.title);
     const value=item.data_value || item.title;
-    const historical=item.is_historical ? '<span class="village-history-tag">Historical data</span>' : '';
+    const historical=item.is_historical ? '<span class="village-history-tag">'+(currentLanguage()==='te'?'చారిత్రక సమాచారం':'Historical data')+'</span>' : '';
     const source=safeExternalUrl(item.source_url);
     return '<article><small>'+esc(label)+'</small><b>'+esc(value)+'</b><span>'+esc(currentLanguage()==='te'?(item.description_te||item.description||''):(item.description||item.description_te||''))+'</span>'+historical+(source?'<a href="'+esc(source)+'" target="_blank" rel="noopener">Source ↗</a>':'')+'</article>';
   }).join('') : '<div class="empty-state">Village profile information will appear after an authorised admin publishes it.</div>';
