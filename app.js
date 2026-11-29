@@ -387,6 +387,16 @@ async function loadAdminAudit() {
   if(!data?.length){root.innerHTML='<div class="empty-state">No administrator changes have been recorded yet.</div>';return;}
   root.innerHTML=data.map(row=>'<article class="admin-record"><div class="admin-record-main"><div class="admin-record-meta"><span>'+esc(row.action)+'</span><span>'+esc(row.table_name)+'</span></div><h4>'+esc(row.record_id||'Record')+'</h4><p>Changed fields: '+esc((row.changed_fields||[]).join(', ')||'—')+'</p><div class="admin-audit-meta"><span>Admin ID: '+esc(row.actor_id||'Unknown')+'</span><span>'+esc(fmtDate(row.created_at))+'</span></div></div></article>').join('');
 }
+async function fetchAllAdminRows(table, orderColumn='created_at') {
+  const rows=[],pageSize=1000;
+  for(let from=0;from<100000;from+=pageSize){
+    const {data,error}=await supabase.from(table).select('*').order(orderColumn,{ascending:false}).range(from,from+pageSize-1);
+    if(error)throw error;
+    rows.push(...(data||[]));
+    if(!data||data.length<pageSize)break;
+  }
+  return rows;
+}
 async function loadAdminMetrics() {
   const cutoff=new Date(Date.now()-7*86400000).toISOString();
   const [all,open,resolved,projects,urgent,overdue,ratings]=await Promise.all([
@@ -405,10 +415,13 @@ async function loadAdminMetrics() {
   if(distribution){const counts=[1,2,3,4,5].map(star=>ratingRows.filter(row=>Number(row.rating)===star).length),total=ratingRows.length;distribution.innerHTML='<h4>Resident feedback breakdown <small>'+total+' ratings</small></h4>'+counts.map((count,index)=>{const star=index+1,pct=total?Math.round(count/total*100):0;return '<div class="rating-bar-row"><span>'+star+' ★</span><div class="rating-bar-track"><i style="width:'+pct+'%"></i></div><b>'+count+'</b></div>';}).join('')+(ratings.error?'<p class="muted">Feedback analytics could not be loaded.</p>':'');}
 }
 async function loadAdminProjects() {
-  const {data,error}=await supabase.from('development_projects').select('id,title,category,area,status,published,completed_date,expected_completion,budget_amount,created_at').order('created_at',{ascending:false}).limit(100);
-  if(error)return showEmpty('#adminProjectRecords',error.message);
-  if(!data?.length)return showEmpty('#adminProjectRecords','No projects have been added yet.');
-  $('#adminProjectRecords').innerHTML=data.map(p=>'<form class="admin-record admin-project-record" data-project-update="'+esc(p.id)+'"><div class="admin-record-main"><div class="admin-record-meta"><span>'+esc((p.category||'work').replaceAll('_',' '))+'</span><span class="admin-publish-state '+(p.published?'is-published':'is-draft')+'">'+(p.published?'Published':'Draft')+'</span></div><h4>'+esc(p.title)+'</h4><p>'+esc(p.area||'Village-wide')+' · '+(p.budget_amount?'₹'+Number(p.budget_amount).toLocaleString('en-IN'):'Budget not entered')+'</p><small>Added '+esc(fmtDate(p.created_at))+'</small></div><div class="project-edit-grid"><label>Work status<select name="status">'+['planned','approved','in_progress','completed','on_hold'].map(s=>'<option value="'+s+'" '+(p.status===s?'selected':'')+'>'+esc(s.replaceAll('_',' '))+'</option>').join('')+'</select></label><label>Expected completion<input name="expected_completion" type="date" value="'+esc(p.expected_completion||'')+'"></label><label>Completed date<input name="completed_date" type="date" value="'+esc(p.completed_date||'')+'"></label></div><label class="check-label"><input type="checkbox" name="published" '+(p.published?'checked':'')+'> Publicly published</label><div class="admin-record-actions"><button type="submit">Save changes</button></div><p class="form-feedback"></p></form>').join('');
+  let data;
+  try{data=await fetchAllAdminRows('development_projects');}
+  catch(error){showEmpty('#adminProjectRecords','Could not load projects: '+error.message);showEmpty('#adminProjects','Could not load projects: '+error.message);return;}
+  if(!data.length){showEmpty('#adminProjectRecords','No projects have been added yet.');showEmpty('#adminProjects','No projects have been added yet.');return;}
+  const html=data.map(p=>'<form class="admin-record admin-project-record" data-project-update="'+esc(p.id)+'"><div class="admin-record-main"><div class="admin-record-meta"><span>'+esc((p.category||'work').replaceAll('_',' '))+'</span><span class="admin-publish-state '+(p.published?'is-published':'is-draft')+'">'+(p.published?'Published':'Draft')+'</span></div><h4>'+esc(p.title)+'</h4><p>'+esc(p.area||'Village-wide')+' · '+(p.budget_amount?'₹'+Number(p.budget_amount).toLocaleString('en-IN'):'Budget not entered')+'</p><small>Added '+esc(fmtDate(p.created_at))+'</small></div><div class="project-edit-grid"><label>Work status<select name="status">'+['planned','approved','in_progress','completed','on_hold'].map(s=>'<option value="'+s+'" '+(p.status===s?'selected':'')+'>'+esc(s.replaceAll('_',' '))+'</option>').join('')+'</select></label><label>Expected completion<input name="expected_completion" type="date" value="'+esc(p.expected_completion||'')+'"></label><label>Completed date<input name="completed_date" type="date" value="'+esc(p.completed_date||'')+'"></label></div><label class="check-label"><input type="checkbox" name="published" '+(p.published?'checked':'')+'> Publicly published</label><div class="admin-record-actions"><button type="submit">Save changes</button><button type="button" class="danger-action" data-project-delete="'+esc(p.id)+'">Delete project</button></div><p class="form-feedback"></p></form>').join('');
+  ['#adminProjectRecords','#adminProjects'].forEach(selector=>{const root=$(selector);if(root)root.innerHTML=html;});
+  ['#adminProjectRecords','#adminProjects'].forEach(selector=>{const root=$(selector);if(!root)return;root.onclick=async event=>{const button=event.target.closest('[data-project-delete]');if(!button||!isAdmin)return;if(!window.confirm('Permanently delete this development project?'))return;button.disabled=true;const {error}=await supabase.from('development_projects').delete().eq('id',button.dataset.projectDelete);if(error){feedback('#adminProjectFeedback',error.message,true);button.disabled=false;return;}feedback('#adminProjectFeedback','Project deleted.');await loadAdminProjects();await loadPublicContent();await loadAdminMetrics();};});
   $$('[data-project-update]').forEach(form=>form.addEventListener('submit',async event=>{
     event.preventDefault();const v=Object.fromEntries(new FormData(form).entries());
     const published=form.elements.published.checked;
@@ -421,10 +434,12 @@ async function loadAdminProjects() {
   }));
 }
 async function loadAdminSuggestions() {
-  const {data,error}=await supabase.from('community_suggestions').select('id,subject,suggestion,area,status,admin_response,created_at').order('created_at',{ascending:true}).limit(100);
-  if(error)return showEmpty('#adminSuggestions',error.message);
-  if(!data?.length)return showEmpty('#adminSuggestions','No community suggestions have been submitted yet.');
-  $('#adminSuggestions').innerHTML=data.map(s=>'<article class="complaint-item"><div class="row-meta"><span class="data-meta">'+esc(fmtDate(s.created_at))+'</span><span class="complaint-status">'+esc(s.status)+'</span></div><h4>'+esc(s.subject)+'</h4><p>'+esc(s.suggestion)+'<br>'+esc(s.area||'Area not specified')+'</p><form class="admin-complaint-actions" data-suggestion-update="'+esc(s.id)+'"><select name="status"><option value="received">Received</option><option value="reviewing">Reviewing</option><option value="accepted">Accepted</option><option value="declined">Declined</option><option value="implemented">Implemented</option></select><textarea name="admin_response" rows="2" placeholder="Response for resident">'+esc(s.admin_response||'')+'</textarea><button type="submit">Save review</button><p class="form-feedback"></p></form></article>').join('');
+  let data;
+  try{data=await fetchAllAdminRows('community_suggestions');}
+  catch(error){return showEmpty('#adminSuggestions','Could not load suggestions: '+error.message);}
+  if(!data.length)return showEmpty('#adminSuggestions','No community suggestions have been submitted yet.');
+  $('#adminSuggestions').innerHTML=data.map(s=>'<article class="complaint-item"><div class="row-meta"><span class="data-meta">'+esc(fmtDate(s.created_at))+'</span><span class="complaint-status">'+esc(s.status)+'</span></div><h4>'+esc(s.subject)+'</h4><p>'+esc(s.suggestion)+'<br>'+esc(s.area||'Area not specified')+'</p><form class="admin-complaint-actions" data-suggestion-update="'+esc(s.id)+'"><select name="status"><option value="received" '+(s.status==='received'?'selected':'')+'>Received</option><option value="reviewing" '+(s.status==='reviewing'?'selected':'')+'>Reviewing</option><option value="accepted" '+(s.status==='accepted'?'selected':'')+'>Accepted</option><option value="declined" '+(s.status==='declined'?'selected':'')+'>Declined</option><option value="implemented" '+(s.status==='implemented'?'selected':'')+'>Implemented</option></select><textarea name="admin_response" rows="2" placeholder="Response for resident">'+esc(s.admin_response||'')+'</textarea><button type="submit">Save review</button><button type="button" class="danger-action" data-suggestion-delete="'+esc(s.id)+'">Delete</button><p class="form-feedback"></p></form></article>').join('');
+  $('#adminSuggestions').onclick=async event=>{const button=event.target.closest('[data-suggestion-delete]');if(!button||!isAdmin)return;if(!window.confirm('Permanently delete this community suggestion?'))return;button.disabled=true;const {error}=await supabase.from('community_suggestions').delete().eq('id',button.dataset.suggestionDelete);if(error){feedback('#adminSuggestions',error.message,true);button.disabled=false;return;}await loadAdminSuggestions();await loadSuggestions();};
   $$('[data-suggestion-update]').forEach(form=>form.addEventListener('submit',async event=>{
     event.preventDefault();const v=Object.fromEntries(new FormData(form).entries());
     const {error:updateError}=await supabase.from('community_suggestions').update({status:v.status,admin_response:v.admin_response.trim()||null}).eq('id',form.dataset.suggestionUpdate);
@@ -476,8 +491,9 @@ function renderAdminComplaints() {
   }));
 }
 async function loadAdminComplaints() {
-  const {data,error}=await supabase.from('complaints').select('id,tracking_code,category,subject,description,village_area,ward_number,contact_name,contact_phone,status,priority,assigned_department,submitted_at').order('submitted_at',{ascending:false}).limit(500);
-  if(error)return showEmpty('#adminComplaints',error.message);
+  let data;
+  try{data=await fetchAllAdminRows('complaints','submitted_at');}
+  catch(error){return showEmpty('#adminComplaints','Could not load complaints: '+error.message);}
   adminComplaintRows=data||[];
   renderAdminComplaints();
 }
@@ -501,9 +517,10 @@ async function loadAdminContent(table) {
   const cfg=ADMIN_CONTENT_CONFIG[table];if(!cfg)return;
   const root=$(cfg.list);if(!root)return;
   root.innerHTML='<div class="empty-state">Loading records…</div>';
-  const {data,error}=await supabase.from(table).select('*').order('created_at',{ascending:false}).limit(150);
-  if(error){root.innerHTML='<div class="empty-state">'+esc(error.message)+'</div>';return;}
-  if(!data?.length){root.innerHTML='<div class="empty-state">No records yet. Use the form above to add the first entry.</div>';return;}
+  let data;
+  try{data=await fetchAllAdminRows(table);}
+  catch(error){root.innerHTML='<div class="empty-state">Could not load '+esc(table)+': '+esc(error.message)+'. Check Supabase table permissions and schema.</div>';return;}
+  if(!data.length){root.innerHTML='<div class="empty-state">No records yet. This table returned zero rows. Use the form above to add the first entry.</div>';return;}
   root.innerHTML=data.map(row=>{
     const published=Boolean(row.published);
     const date=adminLocalDate(row.created_at);
