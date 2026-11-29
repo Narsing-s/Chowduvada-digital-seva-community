@@ -412,10 +412,10 @@ function bindAuthForms() {
     document.querySelector('[data-admin-tab="complaints"]')?.click();
     $('#admin')?.scrollIntoView({behavior:'smooth',block:'start'});
   });
-  $('[data-admin-tab]').forEach(button=>button.addEventListener('click',()=>{
+  $$('[data-admin-tab]').forEach(button=>button.addEventListener('click',()=>{
     const target=button.dataset.adminTab;
-    $('[data-admin-tab]').forEach(tab=>tab.classList.toggle('active',tab===button));
-    $('[data-admin-panel]').forEach(panel=>panel.classList.toggle('hidden',panel.dataset.adminPanel!==target));
+    $$('[data-admin-tab]').forEach(tab=>tab.classList.toggle('active',tab===button));
+    $$('[data-admin-panel]').forEach(panel=>panel.classList.toggle('hidden',panel.dataset.adminPanel!==target));
   }));
   $('#profileOpenBtn')?.addEventListener('click',()=>{ $('#profileModal')?.classList.remove('hidden'); $('#profileEditPanel')?.classList.remove('hidden'); $$('[data-profile-panel]').forEach(b=>b.classList.toggle('active',b.dataset.profilePanel==='profileEditPanel')); });
   $('#profileCloseBtn')?.addEventListener('click',()=>$('#profileModal')?.classList.add('hidden'));
