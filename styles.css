@@ -394,3 +394,14 @@ body.admin-session{overflow:hidden!important}body.admin-session .topline,body.ad
 .admin-complaint-toolbar small{grid-column:1/-1;color:#748174;font-size:10px}
 .admin-complaint-toolbar button{white-space:nowrap}
 @media(max-width:720px){.admin-complaint-toolbar{grid-template-columns:1fr 1fr}.admin-complaint-toolbar input{grid-column:1/-1}.admin-complaint-toolbar button{min-height:40px}.admin-complaint-toolbar select{min-height:40px}}
+
+.resident-notifications{margin:0 0 16px;padding:14px;border:1px solid #e2e9df;border-radius:10px;background:#fbfcf9}
+.resident-notification-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:9px;color:#35513b;font-size:12px}
+.resident-notification-head span,.read-label{color:#788779;font-size:10px}
+.resident-notification{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #e8eee5}
+.resident-notification.is-unread{border-left:3px solid #6e9c68;padding-left:10px}
+.resident-notification b{font-size:11px;color:#294633}
+.resident-notification p{margin:4px 0;color:#5d6b5f;font-size:11px;line-height:1.55}
+.resident-notification small{font-size:9px;color:#8a968a}
+.resident-notification button{flex-shrink:0;border:1px solid #d9e3d6;border-radius:6px;background:white;color:#315c3d;padding:7px 9px;font-size:10px}
+@media(max-width:600px){.resident-notification{flex-direction:column}.resident-notification button{align-self:flex-start}}
