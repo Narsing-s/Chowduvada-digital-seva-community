@@ -359,7 +359,7 @@ function addLiveContainers() {
 }
 function bindLanguageUpdates() {
   window.addEventListener('languagechange',async()=>{
-    if(currentUser){await loadMyComplaints();if(isAdmin)await loadAdminComplaints();}
+    if(currentUser){await loadMyComplaints();if(isAdmin){await loadAdminComplaints();await loadAdminSuggestions();}}
     await loadPublicContent();
   });
 }
