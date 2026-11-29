@@ -3,7 +3,33 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#173c32"><meta name="description" content="Chowduvada Digital Community — K.Kotapadu, Anakapalli. Village updates, events and community connections in Telugu and English.">
 <title>Chowduvada | Digital Community</title>
-<script>if('serviceWorker' in navigator && location.protocol!=='file:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('./service-worker.js',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.info('Offline support update is unavailable:',error));},{once:true});}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=20261130-adminfix8">
+<script>
+window.__portalFreshStart=(async()=>{
+ try{
+  const doneKey='chowduvada-client-cache-reset-v40';
+  if(localStorage.getItem(doneKey)==='1')return;
+  const basePath=new URL('./',location.href).pathname;
+  if('serviceWorker' in navigator){
+   const registrations=await navigator.serviceWorker.getRegistrations();
+   for(const registration of registrations){
+    if(new URL(registration.scope).pathname.startsWith(basePath)) await registration.unregister();
+   }
+  }
+  if('caches' in window){
+   const keys=await caches.keys();
+   await Promise.all(keys.filter(key=>key.startsWith('chowduvada-shell-')).map(key=>caches.delete(key)));
+  }
+  localStorage.setItem(doneKey,'1');
+  if('serviceWorker' in navigator && navigator.serviceWorker.controller){
+   location.reload();
+   await new Promise(()=>{});
+  }
+ }catch(error){console.info('Portal cache recovery skipped:',error);}
+})();
+if('serviceWorker' in navigator && location.protocol!=='file:'){
+ window.addEventListener('load',()=>window.__portalFreshStart.then(()=>navigator.serviceWorker.register('./service-worker.js',{updateViaCache:'none'}).then(registration=>registration.update())).catch(error=>console.info('Offline support update is unavailable:',error)),{once:true});
+}
+</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=20261130-adminfix8">
 <link rel="stylesheet" href="advanced.css?v=20261129-1"><link rel="stylesheet" href="complaint-upgrade.css?v=1"><link rel="stylesheet" href="village-plus.css?v=3"></head>
 <body class="auth-required">
 <div class="topline"><span class="live-dot"></span><span data-en="A community that stays connected" data-te="మన ఊరు… మన అనుబంధం">A community that stays connected</span><span class="top-location">K.Kotapadu · 531034</span></div>
@@ -180,7 +206,7 @@
  if(changed) window.history.replaceState(window.history.state,'',url.pathname+(url.search?url.search:'')+url.hash);
 }catch(error){console.warn('Could not clean sensitive URL parameters.');}})();
 </script>
-<script type="module" src="app-v38.js"></script>
+<script type="module" src="app-v40.js"></script>
 <script type="module" src="admin-workspace-fallback-v37.js"></script>
 <script type="module" src="advanced.js?v=20261129-2"></script>
 <script type="module" src="village-plus.js?v=3"></script>
