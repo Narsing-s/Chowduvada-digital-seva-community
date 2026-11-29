@@ -1,20 +1,78 @@
 # Chowduvada Digital Community
 
-Mobile-first bilingual (English/Telugu) static website for Chowduvada, K.Kotapadu, Anakapalli – 531034.
+A mobile-first Telugu/English digital community and village help-desk portal for **Chowduvada, K.Kotapadu, Anakapalli – 531034**.
 
-## Run locally
-Open `index.html` in a browser. No build step is required.
+Repository: https://github.com/Narsing-s/Chowduvada-digital-seva-community
 
-## Current scope
-- Responsive landing page with mobile bottom navigation
-- Telugu/English language toggle
-- Village overview, location and PIN details supplied by project owner
-- Clearly marked placeholders for unverified announcements, events, temple details, gallery and directory
-- Contact-by-email contribution link (replace with a verified community contact before launch)
+## Features implemented
 
-## Production work still required
-- Connect a domain and hosting account
-- Configure verified community email/contact
-- Add Supabase (or another backend) for authenticated submissions, admin moderation, events, directory, media storage and notifications
-- Obtain locally verified village facts, temple names, event calendar, photos and consent for directory entries
-- Add privacy policy, terms, moderation/reporting and admin access controls
+- Responsive bilingual public website with mobile navigation.
+- Resident account registration and sign-in using Supabase Auth.
+- Private complaint submission with category, issue details, area, landmark, optional contact details and evidence attachment.
+- Unique complaint tracking reference and resident-only status timeline.
+- Complaint workflow: Submitted → Under review → In progress / Waiting for resident → Resolved / Closed / Rejected.
+- Authorised administrator dashboard for reviewing complaints and publishing resident-visible status notes.
+- Village development tracker for roads, drainage, streetlights, water, sanitation and public facilities.
+- Before, progress and after photo uploads for development projects.
+- Public notices, confirmed events, verified emergency contacts and public-service information.
+- Community suggestions with private resident tracking.
+- Private complaint evidence storage and public gallery storage.
+- Row Level Security policies for resident ownership and administrator access.
+
+## Supabase project
+
+- Project name: `Chowduvada-Community`
+- Project reference: `etivjvxogrobkludmlie`
+- Region: `ap-south-1` (Mumbai)
+- API URL: `https://etivjvxogrobkludmlie.supabase.co`
+- The frontend uses the **publishable** key in `app.js`. This key is intended for browser use; database access is restricted by RLS.
+- Never put a Supabase secret/service-role key in frontend code or commit one to GitHub.
+
+## First administrator setup
+
+The admin dashboard is intentionally restricted. Signing up on the website does **not** automatically make someone an administrator.
+
+1. Open the website and create an account with the email address that should administer the village portal.
+2. Complete email verification if Supabase asks for it, then sign in.
+3. In Supabase Dashboard → Authentication → Users, find that account and copy its User UID.
+4. Open Supabase Dashboard → SQL Editor and run the following, replacing the placeholder with that exact UID:
+
+```sql
+insert into private.admin_users (user_id, admin_role)
+values ('PASTE_AUTH_USER_UUID_HERE', 'president')
+on conflict (user_id)
+do update set admin_role = excluded.admin_role;
+```
+
+5. Sign out and sign in again on the website. The authorised Community Control Room will appear.
+
+Only add people who are formally authorised to publish official village information or review residents' complaints. Roles available: `president`, `village_admin`, and `moderator`.
+
+## Important privacy and trust rules
+
+- Residents can read only their own complaints, attachments, and complaint updates.
+- Authorised administrators can review complaints and contact details to process them.
+- Complaint information and contact numbers are not published on public pages.
+- Public project, notice, event, emergency-contact and service information is visible only when an authorised administrator marks it published.
+- Do not publish unverified phone numbers, government contacts, work budgets, completion claims, photos or personal information.
+- Use only photos for which the uploader has permission and avoid exposing residents' private information.
+- Do not enter fake sample complaints or fabricated development statistics.
+- Complaint submission is a facilitation and tracking channel. It does not replace statutory Panchayat procedures, emergency services or official grievance channels, and it cannot guarantee an outcome or resolution date.
+
+## Local preview
+
+Open `index.html` in a modern browser or serve the repository with any static web server. The Supabase client library is loaded as a pinned browser ES module from esm.sh.
+
+## Before public launch
+
+- Add the first authorised administrator using the steps above.
+- Test resident sign-up, email confirmation, complaint submission, evidence upload, status updates and sign-out with separate resident and administrator accounts.
+- Confirm official emergency contacts and public service information with the relevant departments before publishing.
+- Add a verified community contact channel and privacy-policy contact details.
+- Configure a custom domain and hosting. A Vercel project creation attempt previously returned a permission error; no live production URL is claimed here.
+- Confirm Supabase Auth email settings and configure custom SMTP if the default email delivery limits are not sufficient.
+- Test the full flow on Android mobile browsers and a desktop browser.
+
+## Existing service pause
+
+The Supabase project for **Durgamma Mens Ware** was paused to make room for this separate free-tier project, as explicitly approved by the project owner. Its data was not deleted. The Durgamma Mens Ware app's Supabase-backed features will be unavailable until that project is resumed.
