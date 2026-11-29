@@ -799,13 +799,35 @@ function bindAuthForms() {
     });
     // Panels use the HTML hidden attribute as well as the .hidden utility class.
     // Toggle both; changing only the class leaves the original hidden attribute in force.
-    $$('[data-admin-panel]').forEach(panel=>{
+    const workspace=$('.admin-workspace');
+    const grid=$('.admin-grid');
+    if(workspace) workspace.style.setProperty('display','grid','important');
+    if(grid) {
+      grid.style.setProperty('display','block','important');
+      grid.style.setProperty('visibility','visible','important');
+      grid.style.setProperty('opacity','1','important');
+      grid.style.setProperty('min-height','320px','important');
+    }
+    $('[data-admin-panel]').forEach(panel=>{
       const active=panel.dataset.adminPanel===target;
-      panel.hidden=!active;
-      panel.classList.toggle('hidden',!active);
-      panel.style.display=active?'block':'none';
+      if(active) {
+        panel.removeAttribute('hidden');
+        panel.classList.remove('hidden');
+        panel.style.setProperty('display','block','important');
+        panel.style.setProperty('visibility','visible','important');
+        panel.style.setProperty('opacity','1','important');
+      } else {
+        panel.setAttribute('hidden','');
+        panel.classList.add('hidden');
+        panel.style.setProperty('display','none','important');
+      }
       panel.setAttribute('aria-hidden',String(!active));
     });
+    const activePanel=$('[data-admin-panel]').find(panel=>panel.dataset.adminPanel===target);
+    if(activePanel) {
+      activePanel.scrollIntoView({block:'nearest'});
+      activePanel.style.setProperty('min-height','240px','important');
+    }
     if(target==='complaints') await loadAdminComplaints();
     else if(target==='suggestions') await loadAdminSuggestions();
     else if(target==='projects') await loadAdminProjects();
