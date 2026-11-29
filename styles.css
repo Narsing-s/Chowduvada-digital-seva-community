@@ -107,6 +107,7 @@
 
 
 /* Login-first experience: residents authenticate before entering the village portal. */
+body.auth-required .global-search-wrap { display:none !important; }
 body.auth-required .desktop-nav,
 body.auth-required .header .join-btn,
 body.auth-required .mobile-nav,
