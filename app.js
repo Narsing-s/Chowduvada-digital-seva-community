@@ -809,7 +809,8 @@ function bindAuthForms() {
       grid.style.setProperty('min-height','320px','important');
     }
     $$('[data-admin-panel]').forEach(panel=>{
-      const active=panel.dataset.adminPanel===target;
+      const alwaysVisible = ['services','events','emergency','village-life'].includes(panel.dataset.adminPanel);
+      const active = panel.dataset.adminPanel===target || alwaysVisible;
       if(active) {
         panel.removeAttribute('hidden');
         panel.classList.remove('hidden');
