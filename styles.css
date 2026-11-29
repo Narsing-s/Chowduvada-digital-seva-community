@@ -98,3 +98,9 @@
 .footer-links{display:flex;gap:14px}
 .footer-links a{font-size:9px;color:#c5d2c6;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:800px){.footer-links{order:4;width:100%;gap:18px}.footer-links a{font-size:10px}}
+
+.admin-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:22px 0}
+.metric-card{background:#fff;border:1px solid #e0e8d8;border-radius:9px;padding:15px}
+.metric-card span{display:block;font-size:10px;color:#738173}
+.metric-card b{display:block;color:var(--green);font-size:26px;margin-top:7px}
+@media(max-width:800px){.admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric-card{padding:13px}.metric-card b{font-size:23px}}
