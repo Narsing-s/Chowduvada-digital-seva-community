@@ -5,6 +5,7 @@ const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_91BZjqYNCdnkk4HE0JFvGw_oLwd2Cc_
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
+window.ChowduvadaSupabase = supabase;
 const AUTH_CALLBACK_URL = 'https://narsing-s.github.io/Chowduvada-digital-seva-community/';
 const authRedirectTo = () => {
   // Auth emails must never point to localhost or a stale/unlinked Vercel deployment.
@@ -107,6 +108,7 @@ function updateAuthUI() {
     showEmpty('#myComplaints', currentLanguage()==='te' ? 'మీ ఫిర్యాదులను చూడటానికి లాగిన్ అవ్వండి.' : 'Sign in to view your complaint history and status updates.');
     showEmpty('#adminComplaints', 'Admin access required.');
   }
+  window.dispatchEvent(new CustomEvent('chowduvada:auth-state', { detail: { isAdmin: Boolean(isAdmin) } }));
 }
 async function ensureProfile(user, extra = {}) {
   const meta = user.user_metadata || {};
