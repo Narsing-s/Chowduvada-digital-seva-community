@@ -80,7 +80,8 @@ function updateAuthUI() {
   $('#accountControls')?.classList.toggle('hidden', !signedIn);
   $('#profileOpenBtn')?.classList.toggle('hidden', !signedIn);
   const adminButton=$('#adminOpenBtn');
-  if(adminButton){ const label=adminButton.querySelector('span'); if(label) label.textContent=isAdmin?'Admin portal':'Admin login'; adminButton.setAttribute('aria-label',isAdmin?'Open admin portal':'Admin sign in'); }
+  adminButton?.classList.toggle('hidden',!isAdmin);
+  if(adminButton){ const label=adminButton.querySelector('span'); if(label) label.textContent='Admin portal'; adminButton.setAttribute('aria-label','Open admin portal'); }
   $('#profileEmail').textContent = currentUser?.email || '';
   if (signedIn) { const form=$('#profileEditForm'); if(form && !form.dataset.loaded){form.elements.display_name.value=currentUser.user_metadata?.display_name||currentUser.user_metadata?.full_name||currentUser.email?.split('@')[0]||'';form.elements.phone.value=currentUser.user_metadata?.phone||'';} }
   $('#signOutBtn')?.classList.toggle('hidden', !signedIn);
@@ -407,6 +408,13 @@ function bindAuthForms() {
     $('#signInForm').classList.toggle('hidden',signup);
     $('#signUpForm').classList.toggle('hidden',!signup);
   }));
+  $('#adminLoginInlineBtn')?.addEventListener('click',()=>{
+    document.querySelector('[data-auth-tab="signin"]')?.click();
+    const emailInput=$('#signInForm')?.elements?.email;
+    feedback('#signInFeedback','Administrator access: sign in with the email and password of an account already assigned the village administrator role. This option does not grant admin permissions.',false);
+    emailInput?.focus({preventScroll:true});
+    emailInput?.scrollIntoView({behavior:'smooth',block:'center'});
+  });
   $('#adminOpenBtn')?.addEventListener('click',()=>{
     if(!currentUser){
       document.querySelector('[data-auth-tab="signin"]')?.click();
