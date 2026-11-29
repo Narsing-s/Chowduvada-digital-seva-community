@@ -112,12 +112,12 @@
       grid.style.setProperty('visibility','visible','important');
       grid.style.setProperty('width','100%','important');
     }
-    $('[data-admin-tab]', admin).forEach(tab => {
+    $$('[data-admin-tab]', admin).forEach(tab => {
       const active = tab.dataset.adminTab === target;
       tab.classList.toggle('active', active);
       tab.setAttribute('aria-selected', String(active));
     });
-    $('[data-admin-panel]', admin).forEach(panel => {
+    $$('[data-admin-panel]', admin).forEach(panel => {
       const active = panel.dataset.adminPanel === target;
       panel.hidden = !active;
       panel.classList.toggle('hidden', !active);
