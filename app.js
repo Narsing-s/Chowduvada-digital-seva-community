@@ -417,19 +417,16 @@ function bindAuthForms() {
     emailInput?.scrollIntoView({behavior:'smooth',block:'center'});
   });
   $('#adminOpenBtn')?.addEventListener('click',()=>{
-    if(!currentUser){
-      document.querySelector('[data-auth-tab="signin"]')?.click();
-      $('#account')?.scrollIntoView({behavior:'smooth',block:'start'});
-      $('#signInEmail')?.focus({preventScroll:true});
-      return;
-    }
-    if(!isAdmin){
-      alert('This account is not assigned an administrator role yet. Sign in with the authorised village administrator account, or ask the portal owner to assign your account.');
-      return;
-    }
+    if(!currentUser || !isAdmin) return;
     $('#admin')?.classList.remove('hidden');
-    document.querySelector('[data-admin-tab="complaints"]')?.click();
-    $('#admin')?.scrollIntoView({behavior:'smooth',block:'start'});
+    document.body.classList.add('admin-portal-open');
+    document.querySelector('[data-admin-tab="overview"]')?.click();
+    window.scrollTo({top:0,behavior:'instant'});
+  });
+  $('#adminCloseBtn')?.addEventListener('click',()=>{
+    $('#admin')?.classList.add('hidden');
+    document.body.classList.remove('admin-portal-open');
+    window.scrollTo({top:0,behavior:'smooth'});
   });
   $$('[data-admin-tab]').forEach(button=>button.addEventListener('click',()=>{
     const target=button.dataset.adminTab;
