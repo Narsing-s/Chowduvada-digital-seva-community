@@ -30,7 +30,7 @@ const checks = [
   ['PWA uses standalone display', manifest.display === 'standalone'],
   ['service worker allowlists static assets', sw.includes('const STATIC_FILES=new Set(') && sw.includes('if(!isStaticAsset(requestUrl))return;')],
   ['service worker does not cache arbitrary same-origin GETs', sw.includes('Never cache same-origin API, auth, form') && !/caches\.open\(CACHE\).*cache\.put\(request,copy\).*\n\s*\}\)\)\);/.test(sw)],
-  ['service worker cache version is upgraded', /chowduvada-shell-v32/.test(sw)],
+  ['service worker cache version is upgraded', /chowduvada-shell-v33/.test(sw)],
   ['privacy deletion statement matches actual no-email flow', privacy.includes('does not send a separate deletion-completion email') && !privacy.includes('A deletion confirmation email is sent')],
   ['privacy page explains static-only offline shell', privacy.includes('static application shell')],
   ['terms warn portal is not emergency response service', terms.includes('not an emergency response service')],
