@@ -274,23 +274,35 @@ async function loadResidentNotifications(){
   if(!currentUser)return;
   const root=$('#residentNotifications');if(!root)return;
   const {data,error}=await supabase.from('resident_notifications').select('id,complaint_id,title,body,read_at,created_at').order('created_at',{ascending:false}).limit(20);
-  if(error){root.innerHTML='<div class="empty-state">Notifications are temporarily unavailable.</div>';return;}
-  const rows=data||[],unread=rows.filter(row=>!row.read_at).length;
-  root.innerHTML='<div class="resident-notification-head"><b>Updates for you</b><span>'+unread+' unread</span></div>'+(rows.length?rows.map(row=>'<article class="resident-notification '+(row.read_at?'is-read':'is-unread')+'"><div><b>'+esc(row.title)+'</b><p>'+esc(row.body)+'</p><small>'+esc(fmtDate(row.created_at))+'</small></div>'+(!row.read_at?'<button type="button" data-notification-read="'+esc(row.id)+'">Mark read</button>':'<span class="read-label">Read</span>')+'</article>').join(''):'<div class="empty-state">No complaint updates yet. New administrator responses will appear here.</div>');
-  if(!root.dataset.bound){root.dataset.bound='true';root.addEventListener('click',async event=>{const button=event.target.closest('[data-notification-read]');if(!button)return;button.disabled=true;const {error:markError}=await supabase.from('resident_notifications').update({read_at:new Date().toISOString()}).eq('id',button.dataset.notificationRead);if(markError){button.disabled=false;return;}await loadResidentNotifications();});}
+  if(error){root.innerHTML='<div clasconst residentComplaintById=new Map();
+function downloadComplaintReceipt(id) {
+  const complaint=residentComplaintById.get(id);if(!complaint)return;
+  const safe=esc,rows=[['Subject',complaint.subject],['Category',categoryName(complaint.category)],['Status',statusName(complaint.status)],['Ward',complaint.ward_number??'Not provided'],['Area',complaint.village_area||'Chowduvada'],['Submitted',fmtDate(complaint.submitted_at)],['Description',complaint.description]];
+  const doc='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Complaint receipt '+safe(complaint.tracking_code)+'</title><style>body{font:15px Arial,sans-serif;color:#20382e;margin:32px;line-height:1.6}.receipt{max-width:720px;margin:auto;border:1px solid #d8e2d9;border-radius:16px;padding:28px}.brand{color:#245a48;font-size:12px;letter-spacing:2px}.code{font-size:25px;font-weight:bold;color:#173c32}.row{border-bottom:1px solid #e5e9e3;padding:10px 0}.label{color:#69776d;font-size:12px}.value{font-weight:600}.note{margin-top:24px;color:#647267;font-size:12px}@media print{body{margin:0}.receipt{border:0}}</style><div class="receipt"><div class="brand">CHOWDUVADA DIGITAL SEVA COMMUNITY</div><h1>Complaint submission receipt</h1><div class="code">'+safe(complaint.tracking_code)+'</div>'+rows.map(([label,value])=>'<div class="row"><div class="label">'+safe(label)+'</div><div class="value">'+safe(value??'—')+'</div></div>').join('')+'<p class="note">Keep this receipt and use the tracking ID when contacting the authorised village team. This confirms the portal record, not an official government order or final resolution.</p><button onclick="window.print()">Print / Save as PDF</button></div></html>';
+  const url=URL.createObjectURL(new Blob([doc],{type:'text/html;charset=utf-8'})),link=document.createElement('a');link.href=url;link.download='Chowduvada-complaint-'+String(complaint.tracking_code||'receipt').replace(/[^a-z0-9_-]/gi,'-')+'.html';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
 async function loadMyComplaints() {
-  const [{data,error},{data:ratings}] = await Promise.all([
+  const [{data,error},{data:ratings}]=await Promise.all([
     supabase.from('complaints').select('id,tracking_code,category,subject,description,village_area,ward_number,status,submitted_at,updated_at').order('submitted_at',{ascending:false}),
     supabase.from('complaint_feedback').select('complaint_id,rating')
   ]);
-  if(error) return showEmpty('#myComplaints','Could not load your complaints. Please refresh and try again.');
-  if(!data?.length) return showEmpty('#myComplaints',currentLanguage()==='te'?'మీరు ఇంకా ఫిర్యాదు సమర్పించలేదు.':'You have not submitted a complaint yet.');
+  if(error)return showEmpty('#myComplaints','Could not load your complaints. Please refresh and try again.');
+  if(!data?.length)return showEmpty('#myComplaints',currentLanguage()==='te'?'మీరు ఇంకా ఫిర్యాదు సమర్పించలేదు.':'You have not submitted a complaint yet.');
+  residentComplaintById.clear();data.forEach(c=>residentComplaintById.set(c.id,c));
   const rated=new Map((ratings||[]).map(row=>[row.complaint_id,row.rating]));
   $('#myComplaints').innerHTML=data.map(c=>{
-    const canRate=['resolved','closed'].includes(c.status)&&!rated.has(c.id);
-    const rating=rated.get(c.id);
-    return '<article class="complaint-item"><div class="row-meta"><span class="data-meta">'+esc(c.tracking_code)+'</span><span class="complaint-status '+esc(c.status)+'">'+esc(statusName(c.status))+'</span></div><h4>'+esc(c.subject)+'</h4><p>'+esc(categoryName(c.category))+' · Ward '+esc(c.ward_number??'—')+' · '+esc(c.village_area||'Chowduvada')+'<br>'+esc(fmtDate(c.submitted_at))+'</p><button type="button" data-view-complaint="'+esc(c.id)+'">'+(currentLanguage()==='te'?'పురోగతి చూడండి':'View progress')+' →</button><div id="timeline-'+esc(c.id)+'" class="timeline hidden"></div>'+(canRate?'<form class="feedback-rating" data-complaint-feedback="'+esc(c.id)+'"><label>Rate resolution <select name="rating" required><option value="">Choose</option><option value="5">★★★★★ Excellent</option><option value="4">★★★★ Good</option><option value="3">★★★ Average</option><option value="2">★★ Needs improvement</option><option value="1">★ Poor</option></select></label><textarea name="feedback" maxlength="1000" placeholder="Optional feedback"></textarea><button type="submit">Send feedback</button><span class="form-feedback" role="status"></span></form>':rating?'<p class="muted">Your resolution rating: '+esc(rating)+'/5</p>':'')+'</article>';
+    const canRate=['resolved','closed'].includes(c.status)&&!rated.has(c.id),rating=rated.get(c.id);
+    return '<article class="complaint-item"><div class="row-meta"><span class="data-meta">'+esc(c.tracking_code)+'</span><span class="complaint-status '+esc(c.status)+'">'+esc(statusName(c.status))+'</span></div><h4>'+esc(c.subject)+'</h4><p>'+esc(categoryName(c.category))+' · Ward '+esc(c.ward_number??'—')+' · '+esc(c.village_area||'Chowduvada')+'<br>'+esc(fmtDate(c.submitted_at))+'</p><div class="resident-complaint-actions"><button type="button" data-view-complaint="'+esc(c.id)+'">'+(currentLanguage()==='te'?'పురోగతి చూడండి':'View progress')+' →</button><button type="button" data-download-receipt="'+esc(c.id)+'">Download receipt</button></div><div id="timeline-'+esc(c.id)+'" class="timeline hidden"></div>'+(canRate?'<form class="feedback-rating" data-complaint-feedback="'+esc(c.id)+'"><label>Rate resolution <select name="rating" required><option value="">Choose</option><option value="5">★★★★★ Excellent</option><option value="4">★★★★ Good</option><option value="3">★★★ Average</option><option value="2">★★ Needs improvement</option><option value="1">★ Poor</option></select></label><textarea name="feedback" maxlength="1000" placeholder="Optional feedback"></textarea><button type="submit">Send feedback</button><span class="form-feedback" role="status"></span></form>':rating?'<p class="muted">Your resolution rating: '+esc(rating)+'/5</p>':'')+'</article>';
+  }).join('');
+  $$('[data-view-complaint]').forEach(button=>button.addEventListener('click',()=>toggleTimeline(button.dataset.viewComplaint)));
+  $$('[data-download-receipt]').forEach(button=>button.addEventListener('click',()=>downloadComplaintReceipt(button.dataset.downloadReceipt)));
+  $$('[data-complaint-feedback]').forEach(form=>form.addEventListener('submit',async event=>{
+    event.preventDefault();const values=Object.fromEntries(new FormData(form).entries());
+    const {error:saveError}=await supabase.from('complaint_feedback').insert({complaint_id:form.dataset.complaintFeedback,user_id:currentUser.id,rating:Number(values.rating),feedback:values.feedback.trim()||null});
+    if(saveError){const note=form.querySelector('.form-feedback');if(note){note.textContent=saveError.message;note.classList.add('error');}return;}
+    const note=form.querySelector('.form-feedback');if(note)note.textContent='Thank you for rating the resolution.';await loadMyComplaints();
+  }));
+}nt</option><option value="1">★ Poor</option></select></label><textarea name="feedback" maxlength="1000" placeholder="Optional feedback"></textarea><button type="submit">Send feedback</button><span class="form-feedback" role="status"></span></form>':rating?'<p class="muted">Your resolution rating: '+esc(rating)+'/5</p>':'')+'</article>';
   }).join('');
   $$('[data-view-complaint]').forEach(button=>button.addEventListener('click',()=>toggleTimeline(button.dataset.viewComplaint)));
   $$('[data-complaint-feedback]').forEach(form=>form.addEventListener('submit',async event=>{
@@ -365,7 +377,19 @@ async function submitSuggestion(event) {
   event.preventDefault();
   if(!currentUser)return;
   const values=Object.fromEntries(new FormData(event.currentTarget).entries());
-  const {error}=await supabase.from('community_suggestions').insert({user_id:currentUser.id,subject:values.subject.trim(),suggestion:values.suggestion.trim(),area:values.area.trim()||null});async function loadAdminMetrics() {
+  const {error}=await supabase.from('community_suggestions').insert({user_id:currentUser.id,subject:values.subject.trim(),suggestion:values.suggestion.trim(),area:values.area.trim()||null});
+  feedback('#suggestionFeedback',error?error.message:'Thank you. Your suggestion has been submitted.',Boolean(error));
+  if(!error){event.currentTarget.reset();await loadSuggestions();}
+}
+async function loadAdminAudit() {
+  if(!isAdmin)return;
+  const root=$('#adminAuditRecords');if(!root)return;
+  const {data,error}=await supabase.from('admin_audit_log').select('id,actor_id,table_name,record_id,action,changed_fields,created_at').order('created_at',{ascending:false}).limit(100);
+  if(error){root.innerHTML='<div class="empty-state">'+esc(error.message)+'</div>';return;}
+  if(!data?.length){root.innerHTML='<div class="empty-state">No administrator changes have been recorded yet.</div>';return;}
+  root.innerHTML=data.map(row=>'<article class="admin-record"><div class="admin-record-main"><div class="admin-record-meta"><span>'+esc(row.action)+'</span><span>'+esc(row.table_name)+'</span></div><h4>'+esc(row.record_id||'Record')+'</h4><p>Changed fields: '+esc((row.changed_fields||[]).join(', ')||'—')+'</p><div class="admin-audit-meta"><span>Admin ID: '+esc(row.actor_id||'Unknown')+'</span><span>'+esc(fmtDate(row.created_at))+'</span></div></div></article>').join('');
+}
+async function loadAdminMetrics() {
   const cutoff=new Date(Date.now()-7*86400000).toISOString();
   const [all,open,resolved,projects,urgent,overdue,ratings]=await Promise.all([
     supabase.from('complaints').select('id',{count:'exact',head:true}),
@@ -381,22 +405,6 @@ async function submitSuggestion(event) {
   const metrics=$('#adminMetrics');if(metrics)metrics.innerHTML=values.map(([label,value])=>'<div class="metric-card"><span>'+esc(label)+'</span><b>'+esc(value)+'</b></div>').join('');
   const distribution=$('#adminRatingBreakdown');
   if(distribution){const counts=[1,2,3,4,5].map(star=>ratingRows.filter(row=>Number(row.rating)===star).length),total=ratingRows.length;distribution.innerHTML='<h4>Resident feedback breakdown <small>'+total+' ratings</small></h4>'+counts.map((count,index)=>{const star=index+1,pct=total?Math.round(count/total*100):0;return '<div class="rating-bar-row"><span>'+star+' ★</span><div class="rating-bar-track"><i style="width:'+pct+'%"></i></div><b>'+count+'</b></div>';}).join('')+(ratings.error?'<p class="muted">Feedback analytics could not be loaded.</p>':'');}
-}  supabase.from('complaints').select('id',{count:'exact',head:true}).eq('priority','urgent').not('status','in','(resolved,closed,rejected)'),
-    supabase.from('complaints').select('id',{count:'exact',head:true}).lt('submitted_at',cutoff).not('status','in','(resolved,closed,rejected)'),
-    supabase.from('complaint_feedback').select('rating').limit(1000)
-  ]);
-  const ratingRows=ratings.data||[];
-  const average=ratingRows.length?(ratingRows.reduce((sum,row)=>sum+Number(row.rating||0),0)/ratingRows.length).toFixed(1)+'/5':'—';
-  const values=[
-    [currentLanguage()==='te'?'మొత్తం ఫిర్యాదులు':'Total complaints',all.count??'—'],
-    [currentLanguage()==='te'?'పరిష్కారం కావాల్సినవి':'Open complaints',open.count??'—'],
-    [currentLanguage()==='te'?'పరిష్కరించినవి':'Resolved',resolved.count??'—'],
-    [currentLanguage()==='te'?'అభివృద్ధి పనులు':'Projects',projects.count??'—'],
-    ['Urgent open cases',urgent.count??'—'],
-    ['Pending over 7 days',overdue.count??'—'],
-    ['Resident resolution rating',average]
-  ];
-  $('#adminMetrics').innerHTML=values.map(([label,value])=>'<div class="metric-card"><span>'+esc(label)+'</span><b>'+esc(value)+'</b></div>').join('');
 }
 async function loadAdminProjects() {
   const {data,error}=await supabase.from('development_projects').select('id,title,category,area,status,published,completed_date,expected_completion,budget_amount,created_at').order('created_at',{ascending:false}).limit(100);
