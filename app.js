@@ -362,7 +362,7 @@ function bindAuthForms() {
   $('#signUpForm').addEventListener('submit',async event=>{
     event.preventDefault();const v=Object.fromEntries(new FormData(event.currentTarget).entries());
     feedback('#signUpFeedback','Creating your account…');
-    const {data,error}=await supabase.auth.signUp({email:v.email,password:v.password,options:{data:{display_name:v.display_name.trim(),phone:v.phone.trim()||null}}});
+    const {data,error}=await supabase.auth.signUp({email:v.email,password:v.password,options:{emailRedirectTo:'https://narsing-s.github.io/Chowduvada-digital-seva-community/',data:{display_name:v.display_name.trim(),phone:v.phone.trim()||null}}});
     if(error)return feedback('#signUpFeedback',error.message,true);
     if(data.session && data.user){await ensureProfile(data.user,{display_name:v.display_name,phone:v.phone});await refreshAuth(data.user);feedback('#signUpFeedback','Account created successfully.');}
     else feedback('#signUpFeedback','Account created. Please check your email to confirm your address, then sign in.');
