@@ -552,11 +552,26 @@ function bindAuthForms() {
     document.body.classList.remove('admin-portal-open','admin-session');
     window.scrollTo({top:0,behavior:'smooth'});
   });
-  $$('[data-admin-tab]').forEach(button=>button.addEventListener('click',()=>{
+  $('[data-admin-tab]').forEach(button=>button.addEventListener('click',async()=>{
     const target=button.dataset.adminTab;
-    if(target==='village-life') loadAdminVillageLife();
-    $$('[data-admin-tab]').forEach(tab=>tab.classList.toggle('active',tab===button));
-    $$('[data-admin-panel]').forEach(panel=>panel.classList.toggle('hidden',panel.dataset.adminPanel!==target));
+    $('[data-admin-tab]').forEach(tab=>{
+      const active=tab===button;
+      tab.classList.toggle('active',active);
+      tab.setAttribute('aria-selected',String(active));
+    });
+    // Panels use the HTML hidden attribute as well as the .hidden utility class.
+    // Toggle both; changing only the class leaves the original hidden attribute in force.
+    $('[data-admin-panel]').forEach(panel=>{
+      const active=panel.dataset.adminPanel===target;
+      panel.hidden=!active;
+      panel.classList.toggle('hidden',!active);
+      panel.setAttribute('aria-hidden',String(!active));
+    });
+    if(target==='complaints') await loadAdminComplaints();
+    else if(target==='suggestions') await loadAdminSuggestions();
+    else if(target==='projects') await loadAdminProjects();
+    else if(target==='village-life') await loadAdminVillageLife();
+    else if(target==='overview') await loadAdminMetrics();
   }));
   $('#profileOpenBtn')?.addEventListener('click',()=>{ $('#profileModal')?.classList.remove('hidden'); $('#profileEditPanel')?.classList.remove('hidden'); $$('[data-profile-panel]').forEach(b=>b.classList.toggle('active',b.dataset.profilePanel==='profileEditPanel')); });
   $('#profileCloseBtn')?.addEventListener('click',()=>$('#profileModal')?.classList.add('hidden'));
