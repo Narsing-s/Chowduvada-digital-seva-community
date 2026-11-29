@@ -81,9 +81,27 @@ function showEmpty(selector, message) {
   const el = $(selector);
   if (el) el.innerHTML = '<div class="empty-state">' + esc(message) + '</div>';
 }
+function setCommunityPanelFromHash(){
+  const allowed=new Set(['dashboard','about','services','complaints','development','updates','events','discover','account','connect']);
+  const requested=(window.location.hash||'').slice(1);
+  const panel=allowed.has(requested)?requested:'dashboard';
+  document.querySelectorAll('main#home > section').forEach(section=>{
+    const active=section.id===panel;
+    section.classList.toggle('portal-active',active);
+    section.setAttribute('aria-hidden',active?'false':'true');
+  });
+  document.querySelectorAll('.desktop-nav a[href^="#"], .mobile-nav a[href^="#"]').forEach(link=>{
+    const target=link.getAttribute('href').slice(1);
+    const active=(target===panel)||(target==='home'&&panel==='dashboard');
+    link.classList.toggle('active',active);
+    if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
+  });
+}
 function updateAuthUI() {
   const signedIn = Boolean(currentUser);
   document.body.classList.toggle('auth-required', !signedIn);
+  document.body.classList.toggle('portal-panel-mode', signedIn);
+  setCommunityPanelFromHash();
   $('#authForms')?.classList.toggle('hidden', signedIn && !isPasswordRecovery);
   $('#accountControls')?.classList.toggle('hidden', !signedIn);
   $('#profileOpenBtn')?.classList.toggle('hidden', !signedIn);
@@ -1085,6 +1103,8 @@ async function init() {
   const menu=$('#menuBtn');const nav=$('.desktop-nav');
   menu.addEventListener('click',()=>{const open=nav.classList.toggle('mobile-open');menu.setAttribute('aria-expanded',String(open));});
   nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('mobile-open');menu.setAttribute('aria-expanded','false');}));
+  window.addEventListener('hashchange',setCommunityPanelFromHash);
+  setCommunityPanelFromHash();
   addLiveContainers();bindAuthForms();bindAdminForms();bindLanguageUpdates();bindVillagePlusTools();
   $('#complaintForm').addEventListener('submit',submitComplaint);
   $('#suggestionForm').addEventListener('submit',submitSuggestion);
