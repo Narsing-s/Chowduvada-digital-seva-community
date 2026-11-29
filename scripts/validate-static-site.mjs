@@ -43,6 +43,7 @@ const checks = [
   ['milestones read published records only', villagePlus.includes("from('project_milestones').select") && villagePlus.includes(".eq('published',true)")],
   ['external directory links are restricted to http(s)', villagePlus.includes("['http:','https:']")],
   ['notification preferences scoped to signed-in account', villagePlus.includes("eq('user_id',user.id)") && villagePlus.includes("onConflict:'user_id'")],
+  ['notification preferences persist independently from notification feed', html.includes('id="villagePlusPreferences"') && villagePlus.includes("const root=$('#villagePlusPreferences')") && villagePlus.includes("box.querySelectorAll('[data-pref]')")],
   ['directory requires explicit publication consent', html.includes('name="consent_public_contact"') && villagePlus.includes("consent_public_contact:d.get('consent_public_contact')==='on'")],
   ['new feature tables enable row level security', villagePlusMigration.includes('enable row level security') && villagePlusMigration.includes('private.is_admin()')],
   ['notice and event publication create private resident notifications', noticeMigration.includes('notify_published_village_content') && noticeMigration.includes('community_notices') && noticeMigration.includes('event_announcements')],
