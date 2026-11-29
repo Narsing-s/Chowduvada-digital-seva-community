@@ -102,3 +102,22 @@ A GitHub Pages workflow is included at `.github/workflows/deploy-pages.yml`. One
 The expected project-site address follows the GitHub Pages pattern `https://narsing-s.github.io/Chowduvada-digital-seva-community/`, but do not share it as live until the workflow reports a successful deployment.
 
 After the site is live, set the Supabase Auth **Site URL** and allowed redirect URL to that exact HTTPS address in the Supabase Dashboard. Then test account confirmation and sign-in from the deployed site.
+
+
+## Village Plus capabilities
+
+- Resident complaint tracking with private evidence, public status timeline, priority handling and a seven-day attention flag for administrators (an attention indicator, not an official service-level promise).
+- Telugu/English voice dictation where the browser supports speech recognition; residents can review and edit the text before submission.
+- Resident resolution ratings after a complaint is marked resolved or closed.
+- Unified search across published notices, services, emergency contacts, development projects, events and Village Life information.
+- Installable Progressive Web App shell with a cached static app shell and browser-local cache of published public information for offline reading where browser storage is available.
+- Administrator activity history records actor, table, record identifier, action and changed field names; it deliberately does not copy complaint descriptions, phone numbers or evidence into the audit log.
+- Existing admin-managed government-service entries can include eligibility, required documents, department, office address, contact and official source link.
+
+### Data and safety notes
+
+- Public offline cache contains published public information only. Private complaints, resident profiles and evidence are not included.
+- Voice dictation availability and audio processing depend on the browser's speech-recognition provider. Manual typing remains available.
+- The seven-day complaint attention flag is an internal queue aid, not an official Panchayat resolution deadline.
+- Emergency contact numbers, scheme eligibility, project budgets and completion claims must be verified and entered by an authorised administrator. No placeholder contacts or fabricated progress are seeded.
+- The audit log stores metadata about administrative changes, not copies of sensitive record values.
