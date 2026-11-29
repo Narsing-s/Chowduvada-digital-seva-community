@@ -158,12 +158,23 @@ async function loadPublicContent() {
     supabase.from('emergency_contacts').select('*').eq('published', true).order('display_order'),
     supabase.from('village_life_content').select('id,section,title,title_te,description,description_te,data_label,data_value,location,image_url,source_url,is_historical,published,display_order,updated_at').eq('published', true).order('display_order').order('updated_at',{ascending:false})
   ]);
-  renderProjects(projects.data || []);
-  renderNotices(notices.data || []);
-  renderEvents(events.data || []);
-  renderServices(services.data || []);
-  renderEmergencyContacts(contacts.data || []);
-  renderVillageLife(villageLife.data || []);
+  const live={projects,notices,events,services,contacts,villageLife};
+  let cached={};
+  try{cached=JSON.parse(localStorage.getItem('chowduvada-public-cache-v1')||'{}');}catch{}
+  const resolved={};
+  for(const [key,result] of Object.entries(live)){
+    if(result?.error) resolved[key]=Array.isArray(cached[key])?cached[key]:[];
+    else {resolved[key]=result?.data||[];cached[key]=resolved[key];}
+  }
+  try{localStorage.setItem('chowduvada-public-cache-v1',JSON.stringify(cached));}catch(error){console.info('Offline cache storage is full or unavailable:',error);}
+  renderProjects(resolved.projects);
+  renderNotices(resolved.notices);
+  renderEvents(resolved.events);
+  renderServices(resolved.services);
+  renderEmergencyContacts(resolved.contacts);
+  renderVillageLife(resolved.villageLife);
+  const hasNetworkError=Object.values(live).some(result=>result?.error);
+  const offline=$('#offlineBanner');if(offline)offline.hidden=!hasNetworkError;
 }
 const villageLifeSections = {
   profile:['Village profile','గ్రామ ప్రొఫైల్'], temple:['Temples','దేవాలయాలు'],
@@ -269,8 +280,8 @@ async function loadMyComplaints() {
   $('[data-complaint-feedback]').forEach(form=>form.addEventListener('submit',async event=>{
     event.preventDefault();const values=Object.fromEntries(new FormData(form).entries());
     const {error:saveError}=await supabase.from('complaint_feedback').insert({complaint_id:form.dataset.complaintFeedback,user_id:currentUser.id,rating:Number(values.rating),feedback:values.feedback.trim()||null});
-    if(saveError){feedback(form,saveError.message,true);return;}
-    feedback(form,'Thank you for rating the resolution.');await loadMyComplaints();
+    if(saveError){const note=form.querySelector('.form-feedback');if(note){note.textContent=saveError.message;note.classList.add('error');}return;}
+    const note=form.querySelector('.form-feedback');if(note)note.textContent='Thank you for rating the resolution.';await loadMyComplaints();
   }));
 }
 async function toggleTimeline(id) {
@@ -401,7 +412,7 @@ async function loadAdminComplaints() {
   $('#adminComplaints').innerHTML=data.map(c=>{const ageDays=Math.floor((Date.now()-new Date(c.submitted_at).getTime())/86400000);const overdue=!['resolved','closed','rejected'].includes(c.status)&&ageDays>=7;return '<article class="complaint-item"><div class="row-meta"><span class="data-meta">'+esc(c.tracking_code)+'</span><span class="complaint-status">'+esc(statusName(c.status))+'</span>'+(overdue?'<span class="complaint-escalation">Needs attention · '+ageDays+' days</span>':'')+'<span class="data-meta">Priority: '+esc(c.priority||'normal')+'</span></div><h4>'+esc(c.subject)+'</h4><p>'+esc(categoryName(c.category))+' · Ward '+esc(c.ward_number??'—')+' · '+esc(c.village_area||'Area not provided')+'<br>'+esc(c.contact_name||'Resident')+(c.contact_phone?' · '+esc(c.contact_phone):'')+'<br>'+esc(c.description)+'</p><form class="admin-complaint-actions" data-admin-update="'+esc(c.id)+'"><select name="status">'+Object.keys(statusNames).map(s=>'<option value="'+s+'" '+(s===c.status?'selected':'')+'>'+esc(statusName(s))+'</option>').join('')+'</select><textarea name="public_note" rows="2" required placeholder="Public update visible to the resident"></textarea><button type="submit">Save status update</button><p class="form-feedback"></p></form></article>').join('');
   $$('[data-admin-update]').forEach(form=>form.addEventListener('submit',async event=>{
     event.preventDefault();const formEl=event.currentTarget;const v=Object.fromEntries(new FormData(formEl).entries());
-    const {data:savedUpdate,error:insertError}=await supabase.from('complaint_updates').insert({complaint_id:formEl.dataset.adminUpdate,actor_id:currentUser.id,status:v.status,public_note:v.public_note.trim()}).select('id').single();
+    const {error:priorityError}=await supabase.from('complaints').update({priority:v.priority||'normal'}).eq('id',formEl.dataset.adminUpdate);if(priorityError){const target=$('.form-feedback',formEl);target.textContent=priorityError.message;target.classList.add('error');return;}const {data:savedUpdate,error:insertError}=await supabase.from('complaint_updates').insert({complaint_id:formEl.dataset.adminUpdate,actor_id:currentUser.id,status:v.status,public_note:v.public_note.trim()}).select('id').single();
     const target=$('.form-feedback',formEl);
     if(insertError){target.textContent=insertError.message;target.classList.add('error');}
     else {
@@ -894,6 +905,7 @@ async function init() {
   let bootStage='page setup';
   $('#year').textContent=new Date().getFullYear();
   const toggle=$('#langToggle');let lang='en';
+  const offlineBanner=$('#offlineBanner');const updateNetwork=()=>{if(offlineBanner)offlineBanner.hidden=navigator.onLine;};window.addEventListener('online',updateNetwork);window.addEventListener('offline',()=>{if(offlineBanner)offlineBanner.hidden=false;});updateNetwork();
   function setLanguage(next){
     lang=next;document.documentElement.lang=next;document.body.classList.toggle('te',next==='te');
     $$('[data-en][data-te]').forEach(el=>{el.innerHTML=el.dataset[next];});
