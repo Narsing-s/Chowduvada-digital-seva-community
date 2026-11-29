@@ -344,13 +344,14 @@ async function loadAdminMetrics() {
   $('#adminMetrics').innerHTML=values.map(([label,value])=>'<div class="metric-card"><span>'+esc(label)+'</span><b>'+esc(value)+'</b></div>').join('');
 }
 async function loadAdminProjects() {
-  const {data,error}=await supabase.from('development_projects').select('id,title,status,published,completed_date,expected_completion').order('created_at',{ascending:false}).limit(100);
+  const {data,error}=await supabase.from('development_projects').select('id,title,category,area,status,published,completed_date,expected_completion,budget_amount,created_at').order('created_at',{ascending:false}).limit(100);
   if(error)return showEmpty('#adminProjectRecords',error.message);
   if(!data?.length)return showEmpty('#adminProjectRecords','No projects have been added yet.');
-  $('#adminProjectRecords').innerHTML=data.map(p=>'<form class="admin-record admin-project-record" data-project-update="'+esc(p.id)+'"><h4>'+esc(p.title)+'</h4><select name="status">'+['planned','approved','in_progress','completed','on_hold'].map(s=>'<option value="'+s+'" '+(p.status===s?'selected':'')+'>'+esc(s.replaceAll('_',' '))+'</option>').join('')+'</select><label>Expected completion<input name="expected_completion" type="date" value="'+esc(p.expected_completion||'')+'"></label><label>Completed date<input name="completed_date" type="date" value="'+esc(p.completed_date||'')+'"></label><label class="check-label"><input type="checkbox" name="published" '+(p.published?'checked':'')+'> Publicly published</label><button type="submit">Update project</button><p class="form-feedback"></p></form>').join('');
+  $('#adminProjectRecords').innerHTML=data.map(p=>'<form class="admin-record admin-project-record" data-project-update="'+esc(p.id)+'"><div class="admin-record-main"><div class="admin-record-meta"><span>'+esc((p.category||'work').replaceAll('_',' '))+'</span><span class="admin-publish-state '+(p.published?'is-published':'is-draft')+'">'+(p.published?'Published':'Draft')+'</span></div><h4>'+esc(p.title)+'</h4><p>'+esc(p.area||'Village-wide')+' · '+(p.budget_amount?'₹'+Number(p.budget_amount).toLocaleString('en-IN'):'Budget not entered')+'</p><small>Added '+esc(fmtDate(p.created_at))+'</small></div><div class="project-edit-grid"><label>Work status<select name="status">'+['planned','approved','in_progress','completed','on_hold'].map(s=>'<option value="'+s+'" '+(p.status===s?'selected':'')+'>'+esc(s.replaceAll('_',' '))+'</option>').join('')+'</select></label><label>Expected completion<input name="expected_completion" type="date" value="'+esc(p.expected_completion||'')+'"></label><label>Completed date<input name="completed_date" type="date" value="'+esc(p.completed_date||'')+'"></label></div><label class="check-label"><input type="checkbox" name="published" '+(p.published?'checked':'')+'> Publicly published</label><div class="admin-record-actions"><button type="submit">Save changes</button></div><p class="form-feedback"></p></form>').join('');
   $$('[data-project-update]').forEach(form=>form.addEventListener('submit',async event=>{
     event.preventDefault();const v=Object.fromEntries(new FormData(form).entries());
-    const payload={status:v.status,expected_completion:v.expected_completion||null,completed_date:v.completed_date||null,published:form.elements.published.checked,verified_by:form.elements.published.checked?currentUser.id:null,verified_at:form.elements.published.checked?new Date().toISOString():null};
+    const published=form.elements.published.checked;
+    const payload={status:v.status,expected_completion:v.expected_completion||null,completed_date:v.completed_date||null,published,verified_by:published?currentUser.id:null,verified_at:published?new Date().toISOString():null};
     if(v.status==='completed'&&!payload.completed_date)payload.completed_date=new Date().toISOString().slice(0,10);
     const {error:updateError}=await supabase.from('development_projects').update(payload).eq('id',form.dataset.projectUpdate);
     const target=$('.form-feedback',form);
@@ -633,6 +634,7 @@ function bindAuthForms() {
     if(target==='complaints') await loadAdminComplaints();
     else if(target==='suggestions') await loadAdminSuggestions();
     else if(target==='projects') await loadAdminProjects();
+    else if(target==='publish-project') await loadAdminProjects();
     else if(target==='notices') await loadAdminContent('public_notices');
     else if(target==='services') await loadAdminContent('public_services');
     else if(target==='events') await loadAdminContent('village_events');
