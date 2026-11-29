@@ -3,3 +3,88 @@
 @media(max-width:390px){.brand b{font-size:11px}.lang-toggle{padding:8px 10px}.hero h1{font-size:47px}.hero-ctas{gap:15px}.text-btn{font-size:10px}.discover-card{min-height:200px}.discover-card b{font-size:13px}}
 
 @media(max-width:800px){.desktop-nav.mobile-open{display:flex;position:absolute;top:68px;left:0;right:0;background:#fffefa;padding:22px;flex-direction:column;gap:20px;border-bottom:1px solid #e5e8de}}
+
+/* Digital Panchayat portal */
+.section-intro{max-width:760px;color:#68756b;font-size:13px;line-height:1.85;margin:-10px 0 28px}
+.civic-services{padding-top:80px}
+.service-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:28px 0}
+.service-tile{display:flex;gap:15px;padding:20px;background:#f4f6ef;border:1px solid #e8ecdf;border-radius:10px;align-items:flex-start}
+.service-tile>span{width:39px;height:39px;display:grid;place-items:center;flex-shrink:0;border-radius:11px;background:#e4edd7;color:#547448;font-size:20px}
+.service-tile b{font-size:13px;color:var(--green)}
+.service-tile p{font-size:10px;line-height:1.65;color:#758076;margin:7px 0 0}
+.dynamic-grid,.development-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+.data-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0}
+.data-card h3{font-size:15px;color:var(--green);margin:0 0 9px}
+.data-card p{font-size:11px;line-height:1.75;color:#6c786e;white-space:pre-wrap}
+.data-card small,.data-meta{font-size:9px;color:#89948a;letter-spacing:.04em}
+.data-card a{color:var(--green);font-size:11px;font-weight:700}
+.project-status,.complaint-status{display:inline-flex;padding:6px 9px;border-radius:20px;background:#eef3e6;color:#567344;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.project-status.in_progress,.complaint-status.in_progress{background:#fff1d9;color:#986c25}
+.project-status.on_hold,.complaint-status.waiting_for_resident{background:#f3e9df;color:#986447}
+.project-status.completed,.complaint-status.resolved{background:#e2f2e8;color:#2f7650}
+.empty-state{padding:22px;border:1px dashed #dce3d6;border-radius:9px;color:#7b887c;font-size:11px;line-height:1.7;background:#fbfcf8;grid-column:1/-1}
+.development-section{background:#f7f8f2}
+.complaint-section{background:#f2f5ed;max-width:none;padding-left:max(calc((100% - 1132px)/2),24px);padding-right:max(calc((100% - 1132px)/2),24px)}
+.privacy-note{display:flex;gap:12px;align-items:flex-start;padding:15px 18px;background:#e5edda;border:1px solid #d7e3c8;border-radius:9px;margin:24px 0;color:#456342;font-size:10px;line-height:1.7}
+.privacy-note b{white-space:nowrap;font-size:11px}
+.complaint-layout{display:grid;grid-template-columns:1.1fr .9fr;gap:16px;align-items:start}
+.form-panel,.tracking-panel,.auth-card{background:#fff;border:1px solid #e5e9df;border-radius:11px;padding:22px;min-width:0}
+.panel-title{display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:10px;letter-spacing:.13em;font-weight:800;color:var(--green);margin-bottom:20px}
+.panel-title small{font-size:9px;letter-spacing:0;font-weight:500;color:#8b968a}
+.stack-form{display:grid;gap:13px}
+.stack-form label{display:grid;gap:7px;font-size:10px;color:#667368;font-weight:700}
+.stack-form input,.stack-form select,.stack-form textarea,.suggestion-form input,.suggestion-form textarea{width:100%;min-width:0;border:1px solid #dfe5da;background:#fdfefb;border-radius:7px;padding:12px 13px;color:#27382d;font:12px 'DM Sans','Noto Sans Telugu',sans-serif;outline:none}
+.stack-form textarea,.suggestion-form textarea{resize:vertical;line-height:1.6}
+.stack-form input:focus,.stack-form select:focus,.stack-form textarea:focus,.suggestion-form input:focus,.suggestion-form textarea:focus{border-color:#86a76a;box-shadow:0 0 0 3px #dce9ce80}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-submit{width:100%;justify-content:space-between;border:0;cursor:pointer}
+.form-submit b{color:var(--lime);font-size:17px}
+.form-feedback{font-size:11px;color:#547448;line-height:1.6;margin:0;min-height:14px}
+.form-feedback.error{color:#a33e32}
+.auth-gate{padding:17px;background:#f5f7f1;border-radius:8px;color:#69766b;font-size:11px;line-height:1.7}
+.complaint-list{display:grid;gap:10px}
+.complaint-item{padding:14px;border:1px solid #e7ebe2;border-radius:8px}
+.complaint-item h4{font-size:12px;margin:0 0 8px;color:var(--green)}
+.complaint-item p{font-size:10px;line-height:1.65;color:#788378;margin:8px 0}
+.complaint-item .row-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.complaint-item button,.signout-btn{border:1px solid #dce4d5;background:#f8faf5;color:#456342;padding:8px 11px;border-radius:20px;font-size:10px;font-weight:700;cursor:pointer}
+.timeline{border-left:2px solid #dce7d2;margin:12px 0 0 5px;padding-left:14px;display:grid;gap:10px}
+.timeline-entry{position:relative;font-size:10px;color:#6d796e;line-height:1.6}
+.timeline-entry:before{content:"";position:absolute;left:-20px;top:4px;width:8px;height:8px;border-radius:50%;background:#8eaa6d}
+.timeline-entry b{display:block;color:#456342;margin-bottom:2px}
+.attachment-link{display:inline-block;margin:4px 6px 0 0;font-size:10px;color:#426842}
+.suggestion-section{background:#fff}
+.suggestion-form{max-width:650px;display:grid;gap:11px}
+.suggestion-form .primary-btn{border:0;justify-content:center;cursor:pointer}
+.account-section{background:#f6f7f1}
+.account-layout{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start;margin-top:28px}
+.account-copy p{font-size:13px;line-height:1.85;color:#68756b;max-width:470px}
+.account-status{margin-top:20px;padding:12px 14px;background:#e8efdf;border-radius:8px;color:#4f6e43;font-size:11px}
+.auth-tabs{display:flex;gap:7px;margin-bottom:18px;background:#f1f4ec;border-radius:30px;padding:4px}
+.auth-tab{flex:1;border:0;background:transparent;padding:10px;border-radius:25px;color:#637164;font-size:11px;font-weight:700;cursor:pointer}
+.auth-tab.active{background:#fff;color:var(--green);box-shadow:0 2px 8px #1b3b2512}
+.auth-card .primary-btn{width:100%;justify-content:center;border:0;cursor:pointer}
+.signout-btn{margin-top:12px}
+.legal-note{font-size:10px;line-height:1.7;color:#899389;max-width:850px;margin:24px 0 0}
+.admin-section{background:#eef3e8}
+.admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.admin-grid h3{font-size:14px;color:var(--green);margin:0 0 5px}
+.check-label{display:flex!important;align-items:center;gap:8px!important}
+.check-label input{width:auto}
+.admin-complaint-actions{display:grid;gap:8px;margin-top:10px}
+.hidden{display:none!important}
+@media(max-width:800px){
+ .section-intro{font-size:12px;margin-top:-3px}
+ .service-grid{grid-template-columns:1fr;gap:8px;margin:20px 0}
+ .service-tile{padding:15px}
+ .dynamic-grid,.development-grid{grid-template-columns:1fr;gap:9px}
+ .complaint-section{padding:58px 20px}
+ .complaint-layout,.account-layout,.admin-grid{grid-template-columns:1fr;gap:12px}
+ .form-panel,.tracking-panel,.auth-card{padding:17px}
+ .privacy-note{display:grid;gap:4px}
+ .privacy-note b{white-space:normal}
+ .form-row{grid-template-columns:1fr}
+ .panel-title{font-size:9px}
+ .account-section,.suggestion-section,.admin-section{padding:60px 20px}
+ .complaint-item .row-meta{align-items:flex-start}
+}
