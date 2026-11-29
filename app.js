@@ -537,7 +537,7 @@ function bindAuthForms() {
     document.body.classList.remove('admin-portal-open');
     window.scrollTo({top:0,behavior:'smooth'});
   });
-  $('[data-admin-tab]').forEach(button=>button.addEventListener('click',()=>{
+  $$('[data-admin-tab]').forEach(button=>button.addEventListener('click',()=>{
     const target=button.dataset.adminTab;
     if(target==='village-life') loadAdminVillageLife();
     $$('[data-admin-tab]').forEach(tab=>tab.classList.toggle('active',tab===button));
