@@ -405,27 +405,61 @@ async function loadAdminSuggestions() {
     else {target.textContent='Suggestion review saved.';await loadAdminSuggestions();await loadSuggestions();}
   }));
 }
-async function loadAdminComplaints() {
-  const {data,error}=await supabase.from('complaints').select('id,tracking_code,category,subject,description,village_area,ward_number,contact_name,contact_phone,status,priority,submitted_at').order('submitted_at',{ascending:true}).limit(100);
-  if(error)return showEmpty('#adminComplaints',error.message);
-  if(!data?.length)return showEmpty('#adminComplaints','No complaints have been submitted yet.');
+let adminComplaintRows = [];
+function renderAdminComplaints() {
+  const root=$('#adminComplaints');if(!root)return;
+  const statusFilter=$('#adminComplaintStatusFilter')?.value||'all';
+  const priorityFilter=$('#adminComplaintPriorityFilter')?.value||'all';
+  const wardFilter=$('#adminComplaintWardFilter')?.value||'all';
+  const term=($('#adminComplaintSearch')?.value||'').trim().toLocaleLowerCase();
+  const filtered=adminComplaintRows.filter(c=>
+    (statusFilter==='all'||c.status===statusFilter)&&
+    (priorityFilter==='all'||(c.priority||'normal')===priorityFilter)&&
+    (wardFilter==='all'||String(c.ward_number||'')===wardFilter)&&
+    (!term||[c.tracking_code,c.subject,c.description,c.category,c.village_area,c.contact_name].some(v=>String(v||'').toLocaleLowerCase().includes(term)))
+  );
+  const count=$('#adminComplaintCount');if(count)count.textContent=filtered.length+' of '+adminComplaintRows.length+' complaints';
+  if(!filtered.length){root.innerHTML='<div class="empty-state">No complaints match these filters.</div>';return;}
   const duplicateOf=new Map();
-  data.forEach(c=>{const key=[c.ward_number,c.category,String(c.subject||'').trim().toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ')].join('|');if(!key||!c.subject)return;const match=data.find(other=>other.id!==c.id&&[other.ward_number,other.category,String(other.subject||'').trim().toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ')].join('|')===key);if(match)duplicateOf.set(c.id,match.tracking_code);});
-  $('#adminComplaints').innerHTML=data.map(c=>{const ageDays=Math.floor((Date.now()-new Date(c.submitted_at).getTime())/86400000);const overdue=!['resolved','closed','rejected'].includes(c.status)&&ageDays>=7;return '<article class="complaint-item"><div class="row-meta"><span class="data-meta">'+esc(c.tracking_code)+'</span><span class="complaint-status">'+esc(statusName(c.status))+'</span>'+(overdue?'<span class="complaint-escalation">Needs attention · '+ageDays+' days</span>':'')+(duplicateOf.has(c.id)?'<span class="complaint-escalation">Possible duplicate of '+esc(duplicateOf.get(c.id))+'</span>':'')+'<span class="data-meta">Priority: '+esc(c.priority||'normal')+'</span></div><h4>'+esc(c.subject)+'</h4><p>'+esc(categoryName(c.category))+' · Ward '+esc(c.ward_number??'—')+' · '+esc(c.village_area||'Area not provided')+'<br>'+esc(c.contact_name||'Resident')+(c.contact_phone?' · '+esc(c.contact_phone):'')+'<br>'+esc(c.description)+'</p><form class="admin-complaint-actions" data-admin-update="'+esc(c.id)+'"><select name="status">'+Object.keys(statusNames).map(s=>'<option value="'+s+'" '+(s===c.status?'selected':'')+'>'+esc(statusName(s))+'</option>').join('')+'</select><select name="priority" aria-label="Complaint priority"><option value="low" '+(c.priority==='low'?'selected':'')+'>Low priority</option><option value="normal" '+(!c.priority||c.priority==='normal'?'selected':'')+'>Normal priority</option><option value="high" '+(c.priority==='high'?'selected':'')+'>High priority</option><option value="urgent" '+(c.priority==='urgent'?'selected':'')+'>Urgent priority</option></select><textarea name="public_note" rows="2" required placeholder="Public update visible to the resident"></textarea><button type="submit">Save status update</button><p class="form-feedback"></p></form></article>';}).join('');
-  $('[data-admin-update]').forEach(form=>form.addEventListener('submit',async event=>{
+  adminComplaintRows.forEach(c=>{
+    const key=[c.ward_number,c.category,String(c.subject||'').trim().toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu,' ')].join('|');
+    if(!c.subject)return;
+    const match=adminComplaintRows.find(other=>other.id!==c.id&&[other.ward_number,other.category,String(other.subject||'').trim().toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu,' ')].join('|')===key);
+    if(match)duplicateOf.set(c.id,match.tracking_code);
+  });
+  root.innerHTML=filtered.map(c=>{
+    const ageDays=Math.floor((Date.now()-new Date(c.submitted_at).getTime())/86400000);
+    const overdue=!['resolved','closed','rejected'].includes(c.status)&&ageDays>=7;
+    return '<article class="complaint-item"><div class="row-meta"><span class="data-meta">'+esc(c.tracking_code)+'</span><span class="complaint-status">'+esc(statusName(c.status))+'</span>'+(overdue?'<span class="complaint-escalation">Needs attention · '+ageDays+' days</span>':'')+(duplicateOf.has(c.id)?'<span class="complaint-escalation">Possible duplicate of '+esc(duplicateOf.get(c.id))+'</span>':'')+'<span class="data-meta">Priority: '+esc(c.priority||'normal')+'</span></div><h4>'+esc(c.subject)+'</h4><p>'+esc(categoryName(c.category))+' · Ward '+esc(c.ward_number??'—')+' · '+esc(c.village_area||'Area not provided')+'<br>'+esc(c.contact_name||'Resident')+(c.contact_phone?' · '+esc(c.contact_phone):'')+'<br>'+esc(c.description)+'</p><form class="admin-complaint-actions" data-admin-update="'+esc(c.id)+'"><select name="status">'+Object.keys(statusNames).map(s=>'<option value="'+s+'" '+(s===c.status?'selected':'')+'>'+esc(statusName(s))+'</option>').join('')+'</select><select name="priority" aria-label="Complaint priority"><option value="low" '+(c.priority==='low'?'selected':'')+'>Low priority</option><option value="normal" '+(!c.priority||c.priority==='normal'?'selected':'')+'>Normal priority</option><option value="high" '+(c.priority==='high'?'selected':'')+'>High priority</option><option value="urgent" '+(c.priority==='urgent'?'selected':'')+'>Urgent priority</option></select><textarea name="public_note" rows="2" required placeholder="Public update visible to the resident"></textarea><button type="submit">Save status update</button><p class="form-feedback"></p></form></article>';
+  }).join('');
+  $$('[data-admin-update]').forEach(form=>form.addEventListener('submit',async event=>{
     event.preventDefault();const formEl=event.currentTarget;const v=Object.fromEntries(new FormData(formEl).entries());
-    const {error:priorityError}=await supabase.from('complaints').update({priority:v.priority||'normal'}).eq('id',formEl.dataset.adminUpdate);if(priorityError){const target=$('.form-feedback',formEl);target.textContent=priorityError.message;target.classList.add('error');return;}const {data:savedUpdate,error:insertError}=await supabase.from('complaint_updates').insert({complaint_id:formEl.dataset.adminUpdate,actor_id:currentUser.id,status:v.status,public_note:v.public_note.trim()}).select('id').single();
-    const target=$('.form-feedback',formEl);
-    if(insertError){target.textContent=insertError.message;target.classList.add('error');}
-    else {
-      target.textContent='Saving update and preparing resident email…';
-      const {data:mailResult,error:mailError}=await supabase.functions.invoke('notify-complaint-update',{body:{complaint_id:formEl.dataset.adminUpdate,update_id:savedUpdate.id}});
-      if(mailError) target.textContent='Response saved to the resident portal. Email could not be sent; SMTP delivery is not configured.';
-      else if(mailResult?.sent) target.textContent='Response saved. Email notification sent to the resident.';
-      else target.textContent='Response saved to the resident portal. Email notification is pending SMTP setup.';
-      await loadAdminComplaints();await loadMyComplaints();
-    }
+    const target=$('.form-feedback',formEl);const submit=$('button[type="submit"]',formEl);submit.disabled=true;
+    const {error:priorityError}=await supabase.from('complaints').update({priority:v.priority||'normal'}).eq('id',formEl.dataset.adminUpdate);
+    if(priorityError){target.textContent=priorityError.message;target.classList.add('error');submit.disabled=false;return;}
+    const {data:savedUpdate,error:insertError}=await supabase.from('complaint_updates').insert({complaint_id:formEl.dataset.adminUpdate,actor_id:currentUser.id,status:v.status,public_note:v.public_note.trim()}).select('id').single();
+    if(insertError){target.textContent=insertError.message;target.classList.add('error');submit.disabled=false;return;}
+    target.textContent='Saving update and preparing resident email…';
+    const {data:mailResult,error:mailError}=await supabase.functions.invoke('notify-complaint-update',{body:{complaint_id:formEl.dataset.adminUpdate,update_id:savedUpdate.id}});
+    if(mailError)target.textContent='Response saved to the resident portal. Email could not be sent; check SMTP configuration.';
+    else if(mailResult?.sent)target.textContent='Response saved. Email notification sent to the resident.';
+    else target.textContent='Response saved to the resident portal. Email notification is pending SMTP setup.';
+    await loadAdminComplaints();await loadMyComplaints();await loadAdminMetrics();
   }));
+}
+async function loadAdminComplaints() {
+  const {data,error}=await supabase.from('complaints').select('id,tracking_code,category,subject,description,village_area,ward_number,contact_name,contact_phone,status,priority,submitted_at').order('submitted_at',{ascending:false}).limit(500);
+  if(error)return showEmpty('#adminComplaints',error.message);
+  adminComplaintRows=data||[];
+  renderAdminComplaints();
+}
+function exportAdminComplaintsCsv(){
+  if(!isAdmin)return;
+  const rows=adminComplaintRows.map(c=>[c.tracking_code,c.ward_number,categoryName(c.category),c.subject,c.status,c.priority||'normal',c.village_area,c.submitted_at]);
+  const quote=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
+  const csv=[['Tracking ID','Ward','Category','Subject','Status','Priority','Area','Submitted at'],...rows].map(row=>row.map(quote).join(',')).join('\\r\\n');
+  const blob=new Blob(['\\uFEFF',csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='chowduvada-complaints-'+new Date().toISOString().slice(0,10)+'.csv';link.click();URL.revokeObjectURL(url);
 }
 const ADMIN_CONTENT_CONFIG = {
   public_notices:{form:'#adminNoticeForm',list:'#adminNoticeRecords',feedback:'#adminNoticeFeedback',title:r=>r.title,detail:r=>r.body||r.notice_type,meta:r=>r.notice_type},
@@ -884,6 +918,10 @@ function bindVillagePlusTools(){
     if(status)status.textContent=term?(shown+' matching items found in published village information.'): 'Search published village information and services.';
   };
   search?.addEventListener('input',runSearch);clear?.addEventListener('click',()=>{if(search)search.value='';runSearch();search?.focus();});
+  ['adminComplaintStatusFilter','adminComplaintPriorityFilter','adminComplaintWardFilter','adminComplaintSearch'].forEach(id=>$('#'+id)?.addEventListener('input',renderAdminComplaints));
+  $('#adminComplaintExportBtn')?.addEventListener('click',exportAdminComplaintsCsv);
+  const observerTarget=$('#home');
+  if(observerTarget&&'MutationObserver' in window){let searchTimer;new MutationObserver(()=>{window.clearTimeout(searchTimer);searchTimer=window.setTimeout(runSearch,120);}).observe(observerTarget,{childList:true,subtree:true});}
   const voice=$('#complaintVoiceBtn'),voiceStatus=$('#voiceInputStatus'),description=$('#complaintForm textarea[name="description"]');
   voice?.addEventListener('click',()=>{
     const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
