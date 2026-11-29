@@ -500,7 +500,22 @@ function renderAdminComplaints() {
     const overdue=!['resolved','closed','rejected'].includes(c.status)&&ageDays>=7;
     return '<article class="complaint-item"><div class="row-meta"><span class="data-meta">'+esc(c.tracking_code)+'</span><span class="complaint-status">'+esc(statusName(c.status))+'</span>'+(overdue?'<span class="complaint-escalation">Needs attention · '+ageDays+' days</span>':'')+(duplicateOf.has(c.id)?'<span class="complaint-escalation">Possible duplicate of '+esc(duplicateOf.get(c.id))+'</span>':'')+'<span class="data-meta">Priority: '+esc(c.priority||'normal')+'</span></div><h4>'+esc(c.subject)+'</h4><p>'+esc(categoryName(c.category))+' · Ward '+esc(c.ward_number??'—')+' · '+esc(c.village_area||'Area not provided')+'<br>'+esc(c.contact_name||'Resident')+(c.contact_phone?' · '+esc(c.contact_phone):'')+'<br>'+esc(c.description)+'</p><form class="admin-complaint-actions" data-admin-update="'+esc(c.id)+'"><select name="status">'+Object.keys(statusNames).map(s=>'<option value="'+s+'" '+(s===c.status?'selected':'')+'>'+esc(statusName(s))+'</option>').join('')+'</select><select name="priority" aria-label="Complaint priority"><option value="low" '+(c.priority==='low'?'selected':'')+'>Low priority</option><option value="normal" '+(!c.priority||c.priority==='normal'?'selected':'')+'>Normal priority</option><option value="high" '+(c.priority==='high'?'selected':'')+'>High priority</option><option value="urgent" '+(c.priority==='urgent'?'selected':'')+'>Urgent priority</option></select><input name="assigned_department" maxlength="100" value="'+esc(c.assigned_department||'')+'" placeholder="Assigned department / కార్యాలయం"><textarea name="public_note" rows="2" required placeholder="Public update visible to the resident"></textarea><button type="submit">Save status update</button><button type="button" class="danger-action" data-complaint-delete="'+esc(c.id)+'">Delete case</button><p class="form-feedback"></p></form></article>';
   }).join('');
-  $$('[data-complaint-delete]').forEach(button=>button.addEventListener('click',async event=>{const target=event.currentTarget;if(!isAdmin)return;if(!window.confirm('Permanently delete this complaint and its case record? This cannot be undone.'))return;target.disabled=true;const {error}=await supabase.from('complaints').delete().eq('id',target.dataset.complaintDelete);if(error){target.disabled=false;const message=target.closest('.complaint-item')?.querySelector('.form-feedback');if(message){message.textContent='Delete failed: '+error.message;message.classList.add('error');}return;}await loadAdminComplaints();await loadAdminMetrics();}));
+  $('[data-complaint-delete]').forEach(button=>button.addEventListener('click',async event=>{
+    const target=event.currentTarget;
+    if(!isAdmin)return;
+    if(!window.confirm('Permanently delete this complaint and its case record? This cannot be undone.'))return;
+    target.disabled=true;
+    const message=target.closest('.complaint-item')?.querySelector('.form-feedback');
+    if(message){message.textContent='Deleting case…';message.classList.remove('error');}
+    const {data:deletedCase,error}=await supabase.from('complaints').delete().eq('id',target.dataset.complaintDelete).select('id').single();
+    if(error||!deletedCase){
+      target.disabled=false;
+      if(message){message.textContent='Delete failed: '+(error?.message||'No case was deleted. Check administrator access and refresh.');message.classList.add('error');}
+      return;
+    }
+    await loadAdminComplaints();
+    await loadAdminMetrics();
+  }));
   $$('[data-admin-update]').forEach(form=>form.addEventListener('submit',async event=>{
     event.preventDefault();const formEl=event.currentTarget;const v=Object.fromEntries(new FormData(formEl).entries());
     const target=$('.form-feedback',formEl);const submit=$('button[type="submit"]',formEl);submit.disabled=true;
