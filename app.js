@@ -145,6 +145,7 @@ async function refreshAuth(user) {
       }).catch(error => console.info('Welcome email could not be requested:', error));
     }
     await loadMyComplaints();
+    await loadResidentNotifications();
     await loadSuggestions();
     if (isAdmin) { await loadAdminComplaints(); await loadAdminSuggestions(); await loadAdminProjects(); await loadAdminVillageLife(); await loadAdminMetrics(); openAdminPortal(); }
   }
@@ -262,6 +263,15 @@ function renderServices(rows) {
 function renderEmergencyContacts(rows) {
   if (!rows.length) return showEmpty('#emergencyList',currentLanguage()==='te'?'అధికారికంగా నిర్ధారించిన అత్యవసర నంబర్లు జోడించిన తర్వాత ఇక్కడ కనిపిస్తాయి.':'Verified emergency contacts will appear here once the community team confirms them.');
   $('#emergencyList').innerHTML = rows.map(c=>'<article class="data-card"><div class="data-meta">VERIFIED PUBLIC CONTACT</div><h3>'+esc(c.service_name)+'</h3><p>'+(c.address?esc(c.address)+'<br>':'')+esc(c.notes||'')+'</p><a href="tel:'+esc(c.phone)+'">'+esc(c.phone)+'</a>'+(c.alternate_phone?'<p><a href="tel:'+esc(c.alternate_phone)+'">'+esc(c.alternate_phone)+'</a></p>':'')+'</article>').join('');
+}
+async function loadResidentNotifications(){
+  if(!currentUser)return;
+  const root=$('#residentNotifications');if(!root)return;
+  const {data,error}=await supabase.from('resident_notifications').select('id,complaint_id,title,body,read_at,created_at').order('created_at',{ascending:false}).limit(20);
+  if(error){root.innerHTML='<div class="empty-state">Notifications are temporarily unavailable.</div>';return;}
+  const rows=data||[],unread=rows.filter(row=>!row.read_at).length;
+  root.innerHTML='<div class="resident-notification-head"><b>Updates for you</b><span>'+unread+' unread</span></div>'+(rows.length?rows.map(row=>'<article class="resident-notification '+(row.read_at?'is-read':'is-unread')+'"><div><b>'+esc(row.title)+'</b><p>'+esc(row.body)+'</p><small>'+esc(fmtDate(row.created_at))+'</small></div>'+(!row.read_at?'<button type="button" data-notification-read="'+esc(row.id)+'">Mark read</button>':'<span class="read-label">Read</span>')+'</article>').join(''):'<div class="empty-state">No complaint updates yet. New administrator responses will appear here.</div>');
+  if(!root.dataset.bound){root.dataset.bound='true';root.addEventListener('click',async event=>{const button=event.target.closest('[data-notification-read]');if(!button)return;button.disabled=true;const {error:markError}=await supabase.from('resident_notifications').update({read_at:new Date().toISOString()}).eq('id',button.dataset.notificationRead);if(markError){button.disabled=false;return;}await loadResidentNotifications();});}
 }
 async function loadMyComplaints() {
   const [{data,error},{data:ratings}] = await Promise.all([
@@ -444,7 +454,7 @@ function renderAdminComplaints() {
     if(mailError)target.textContent='Response saved to the resident portal. Email could not be sent; check SMTP configuration.';
     else if(mailResult?.sent)target.textContent='Response saved. Email notification sent to the resident.';
     else target.textContent='Response saved to the resident portal. Email notification is pending SMTP setup.';
-    await loadAdminComplaints();await loadMyComplaints();await loadAdminMetrics();
+    await loadAdminComplaints();await loadMyComplaints();await loadResidentNotifications();await loadAdminMetrics();
   }));
 }
 async function loadAdminComplaints() {
