@@ -533,6 +533,8 @@ async function init() {
 }
 init().catch(error=>{
   console.error('Chowduvada portal initialisation failed:',error);
-  const el=$('#accountStatus');if(el)el.textContent='Portal setup issue. Please refresh the page or try signing in again.';
+  const detail=String(error?.message||error||'Unknown startup error').slice(0,240);
+  const el=$('#accountStatus');if(el)el.textContent='Portal setup issue: '+detail;
+  feedback('#signInFeedback','Portal startup failed: '+detail,true);
   $('#authForms')?.classList.remove('hidden');
 });
