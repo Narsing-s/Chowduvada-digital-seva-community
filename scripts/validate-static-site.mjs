@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
 const html = read('index.html');
-const app = read('app-v40.js');
+const app = read('app-v41.js');
 const sw = read('service-worker.js');
 const workflow = read('.github/workflows/deploy-pages.yml');
 const manifest = JSON.parse(read('manifest.webmanifest'));
@@ -33,7 +33,10 @@ const checks = [
   ['PWA uses standalone display', manifest.display === 'standalone'],
   ['service worker allowlists static assets', sw.includes('const STATIC_FILES=new Set(') && sw.includes('if(!isStaticAsset(requestUrl))return;')],
   ['service worker does not cache arbitrary same-origin GETs', sw.includes('Never cache same-origin API, auth, form') && !/caches\.open\(CACHE\).*cache\.put\(request,copy\).*\n\s*\}\)\)\);/.test(sw)],
-  ['service worker cache version is upgraded', serviceWorkerCacheVersion > 34],
+  ['service worker cache version is upgraded', serviceWorkerCacheVersion > 40],
+  ['application startup does not wait on cache cleanup', !/^if\(window\.__portalFreshStart\) await/m.test(app)],
+  ['index loads the non-blocking app entrypoint', html.includes('src="app-v41.js"')],
+  ['service worker shell includes the non-blocking app entrypoint', sw.includes('./app-v41.js')],
   ['complaint history and delete handlers use direct DOM collections', app.includes("Array.from(document.querySelectorAll('[data-admin-complaint-detail]')).forEach") && app.includes("Array.from(document.querySelectorAll('[data-complaint-delete]')).forEach")],
   ['admin navigation hides every inactive operation', adminFallback.includes('panel.hidden = !active') && !adminFallback.includes('alwaysVisible')],
   ['admin fallback tab and panel handlers use collection selectors', adminFallback.includes("Array.from(admin.querySelectorAll('[data-admin-tab]')).forEach") && adminFallback.includes("Array.from(admin.querySelectorAll('[data-admin-panel]')).forEach")],
