@@ -808,7 +808,7 @@ function bindAuthForms() {
       grid.style.setProperty('opacity','1','important');
       grid.style.setProperty('min-height','320px','important');
     }
-    $('[data-admin-panel]').forEach(panel=>{
+    $$('[data-admin-panel]').forEach(panel=>{
       const active=panel.dataset.adminPanel===target;
       if(active) {
         panel.removeAttribute('hidden');
@@ -823,7 +823,7 @@ function bindAuthForms() {
       }
       panel.setAttribute('aria-hidden',String(!active));
     });
-    const activePanel=$('[data-admin-panel]').find(panel=>panel.dataset.adminPanel===target);
+    const activePanel=$$('[data-admin-panel]').find(panel=>panel.dataset.adminPanel===target);
     if(activePanel) {
       activePanel.scrollIntoView({block:'nearest'});
       activePanel.style.setProperty('min-height','240px','important');
