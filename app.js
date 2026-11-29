@@ -326,7 +326,7 @@ function renderEmergencyContacts(rows) {
 async function loadResidentNotifications(){
   if(!currentUser)return;
   const root=$('#residentNotifications');if(!root)return;
-  const {data,error}=await supabase.from('resident_notifications').select('id,complaint_id,title,body,read_at,created_at').order('created_at',{ascending:false}).limit(20);
+  const {data,error}=await supabase.from('resident_notifications').select('id,complaint_id,title,body,category,read_at,created_at').order('created_at',{ascending:false}).limit(20);
   if(error){root.innerHTML='<div class="empty-state">Notifications are temporarily unavailable.</div>';return;}
   const rows=data||[],unread=rows.filter(row=>!row.read_at).length;
   root.innerHTML='<div class="resident-notification-head"><b>Updates for you</b><span>'+unread+' unread</span></div>'+(rows.length?rows.map(row=>'<article class="resident-notification '+(row.read_at?'is-read':'is-unread')+'"><div><b>'+esc(row.title)+'</b><p>'+esc(row.body)+'</p><small>'+esc(fmtDate(row.created_at))+'</small></div>'+(!row.read_at?'<button type="button" data-notification-read="'+esc(row.id)+'">Mark read</button>':'<span class="read-label">Read</span>')+'</article>').join(''):'<div class="empty-state">No complaint updates yet. New administrator responses will appear here.</div>');
