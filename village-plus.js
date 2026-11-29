@@ -10,10 +10,12 @@ async function loadPreferences(){
  const root=$('#residentNotifications');if(!root||!user)return;
  const {data,error}=await db.from('notification_preferences').select('*').eq('user_id',user.id).maybeSingle();
  if(error)return;
- const p=data||{complaint_updates:true,community_notices:true,event_reminders:true};
+ const p=data||{complaint_updates:true,community_notices:true,event_announcements:true};
  const box=document.createElement('section');box.className='village-plus-preferences';
  box.innerHTML='<b>'+txt('Notification preferences','నోటిఫికేషన్ ప్రాధాన్యతలు')+'</b><p>'+txt('Choose which in-app updates you want to receive.','ఏ యాప్‌లో కనిపించే సమాచారం కావాలో ఎంచుకోండి.')+'</p><div class="village-plus-checks">'+[
- ['complaint_updates',txt('Complaint status updates','ఫిర్యాదు స్థితి వివరాలు')]
+ ['complaint_updates',txt('Complaint status updates','ఫిర్యాదు స్థితి వివరాలు')],
+ ['community_notices',txt('Community notices','గ్రామ ప్రకటనలు')],
+ ['event_announcements',txt('New event announcements','కొత్త కార్యక్రమాల ప్రకటనలు')]
  ].map(([key,label])=>'<label><input type="checkbox" data-pref="'+key+'" '+(p[key]?'checked':'')+'> '+esc(label)+'</label>').join('')+'</div><small id="villagePlusPreferencesFeedback" role="status"></small>';
  const old=root.querySelector('.village-plus-preferences');if(old)old.remove();root.appendChild(box);
  box.addEventListener('change',async e=>{const input=e.target.closest('[data-pref]');if(!input)return;const values={user_id:user.id,complaint_updates:p.complaint_updates,community_notices:p.community_notices,event_reminders:p.event_reminders,[input.dataset.pref]:input.checked};const {error}=await db.from('notification_preferences').upsert(values,{onConflict:'user_id'});$('#villagePlusPreferencesFeedback').textContent=error?txt('Could not save preference. Try again.','ప్రాధాన్యతను సేవ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.'):txt('Saved.','సేవ్ అయింది.');if(error)input.checked=!input.checked;});
