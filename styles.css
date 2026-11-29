@@ -149,3 +149,27 @@ body.auth-required .header-actions { margin-left:auto; }
 .delete-confirm-btn{border:0;border-radius:25px;background:#a63e34;color:white;padding:12px 14px;font-size:10px;font-weight:700;cursor:pointer}
 .delete-confirm-btn:disabled{opacity:.6;cursor:wait}
 @media(max-width:800px){.delete-account-panel{padding:13px}.delete-account-btn,.delete-confirm-btn,.signout-btn{min-height:42px}}
+
+/* Profile hub: compact launcher with focused, one-operation-at-a-time panels. */
+.profile-open-btn{display:inline-flex;align-items:center;gap:7px;border:1px solid #dce5d5;background:#f7faf3;color:#31533b;border-radius:24px;padding:9px 14px;font:700 11px 'DM Sans','Noto Sans Telugu',sans-serif;cursor:pointer}
+.profile-modal{position:fixed;inset:0;z-index:1000;background:#10251db8;backdrop-filter:blur(5px);display:grid;place-items:center;padding:16px}
+.profile-dialog{width:min(100%,560px);max-height:min(90svh,780px);overflow:auto;background:#fbfcf8;border:1px solid #e1e8dc;border-radius:18px;padding:22px;box-shadow:0 24px 80px #10251d55}
+.profile-modal-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:18px}
+.profile-eyebrow{font-size:9px;letter-spacing:.16em;font-weight:800;color:#829276}
+.profile-modal-head h3{font-size:23px;color:#244b35;margin:5px 0}
+.profile-modal-head p{font-size:11px;color:#718071;margin:0;overflow-wrap:anywhere}
+.profile-close{width:38px;height:38px;border:1px solid #e1e7dc;background:#fff;border-radius:50%;font-size:24px;color:#4b604e;cursor:pointer}
+.profile-operation-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:16px 0 20px}
+.profile-operation{display:grid;gap:6px;text-align:left;padding:13px 11px;border:1px solid #e2e8dc;background:#fff;border-radius:11px;color:#405d43;cursor:pointer;min-width:0}
+.profile-operation.active{border-color:#91ad7a;background:#edf4e7;box-shadow:0 0 0 2px #e1ebd8}
+.profile-operation>span{font-size:20px}.profile-operation b{font-size:11px}.profile-operation small{font-size:9px;color:#879286;line-height:1.4}
+.profile-panel{padding:17px;border:1px solid #e5eadd;background:#fff;border-radius:12px}
+.profile-panel h4{font-size:15px;color:#31543a;margin:0 0 14px}
+.profile-panel .stack-form{gap:12px}
+.profile-panel .stack-form label{font-size:11px}
+.profile-panel .stack-form input{min-height:43px;font-size:13px}
+.profile-modal-footer{display:flex;justify-content:flex-end;margin-top:14px}
+.profile-modal-footer .signout-btn{margin:0;min-height:40px}
+.profile-panel.delete-account-panel{margin:0;border-color:#efd5d0;background:#fff9f7}
+.profile-panel.delete-account-panel h4{color:#963e34}
+@media(max-width:520px){.profile-modal{padding:8px;align-items:end}.profile-dialog{padding:17px;border-radius:18px 18px 10px 10px;max-height:92svh}.profile-operation-grid{gap:6px}.profile-operation{padding:10px 8px}.profile-operation b{font-size:10px}.profile-operation small{font-size:8px}.profile-open-btn{padding:8px 10px}}
