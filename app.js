@@ -5,10 +5,11 @@ const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_91BZjqYNCdnkk4HE0JFvGw_oLwd2Cc_
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
+const AUTH_CALLBACK_URL = 'https://narsing-s.github.io/Chowduvada-digital-seva-community/';
 const authRedirectTo = () => {
-  // Always return users to the exact site they are using (Vercel, GitHub Pages,
-  // or local development). A fixed GitHub Pages URL breaks Vercel confirmations.
-  return window.location.origin + window.location.pathname;
+  // Auth emails must never point to localhost or a stale/unlinked Vercel deployment.
+  // Keep every sign-in, confirmation and password-recovery link on the live Pages app.
+  return AUTH_CALLBACK_URL;
 };
 function authEmailError(error) {
   const code = error?.code || '';
