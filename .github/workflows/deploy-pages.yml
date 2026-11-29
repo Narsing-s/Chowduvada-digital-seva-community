@@ -30,7 +30,7 @@ jobs:
       - name: Prepare static site
         run: |
           mkdir -p dist
-          cp index.html styles.css app.js privacy.html terms.html dist/
+          cp index.html styles.css app.js privacy.html terms.html manifest.webmanifest service-worker.js icon.svg dist/
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
