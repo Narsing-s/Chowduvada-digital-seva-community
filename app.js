@@ -44,6 +44,7 @@ function updateAuthUI() {
   const signedIn = Boolean(currentUser);
   document.body.classList.toggle('auth-required', !signedIn);
   $('#authForms')?.classList.toggle('hidden', signedIn);
+  $('#accountControls')?.classList.toggle('hidden', !signedIn);
   $('#signOutBtn')?.classList.toggle('hidden', !signedIn);
   $('#deleteAccountBtn')?.classList.toggle('hidden', !signedIn);
   $('#deleteAccountPanel')?.classList.add('hidden');
