@@ -1,7 +1,7 @@
-const CACHE='chowduvada-shell-v37';
+const CACHE='chowduvada-shell-v38';
 const SUPABASE_MODULE='https://esm.sh/@supabase/supabase-js@2.86.0?bundle';
-const SHELL=['./','./index.html','./styles.css','./app.js','./advanced.js','./advanced.css','./complaint-upgrade.css','./village-plus.js','./village-plus.css','./admin-workspace-fallback-v37.js','./manifest.webmanifest','./icon.svg','./privacy.html','./terms.html'];
-const STATIC_FILES=new Set(['index.html','styles.css','app.js','advanced.js','advanced.css','complaint-upgrade.css','village-plus.js','village-plus.css','admin-workspace-fallback.js','manifest.webmanifest','icon.svg','privacy.html','terms.html']);
+const SHELL=['./','./index.html','./styles.css','./app-v38.js','./advanced.js','./advanced.css','./complaint-upgrade.css','./village-plus.js','./village-plus.css','./admin-workspace-fallback-v37.js','./manifest.webmanifest','./icon.svg','./privacy.html','./terms.html'];
+const STATIC_FILES=new Set(['index.html','styles.css','app.js','app-v38.js','advanced.js','advanced.css','complaint-upgrade.css','village-plus.js','village-plus.css','admin-workspace-fallback.js','manifest.webmanifest','icon.svg','privacy.html','terms.html']);
 const isStaticAsset=url=>STATIC_FILES.has(url.pathname.split('/').pop());
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(async cache=>{await cache.addAll(SHELL);try{await cache.add(SUPABASE_MODULE);}catch(error){console.info('Supabase module will be fetched when online:',error);} }).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
