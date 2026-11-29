@@ -6,15 +6,16 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 const authRedirectTo = () => {
-  const origin = window.location.origin;
-  if (origin === 'http://localhost:3000' || origin === 'http://127.0.0.1:3000') return window.location.href.split(/[?#]/)[0];
-  return 'https://narsing-s.github.io/Chowduvada-digital-seva-community/';
+  // Always return users to the exact site they are using (Vercel, GitHub Pages,
+  // or local development). A fixed GitHub Pages URL breaks Vercel confirmations.
+  return window.location.origin + window.location.pathname;
 };
 function authEmailError(error) {
   const code = error?.code || '';
   const message = String(error?.message || '');
   if (code === 'over_email_send_rate_limit' || /email rate limit|only request this after/i.test(message)) return 'Email sending is temporarily rate-limited. Please wait at least 60 seconds before trying again. Repeated retries will extend the delay.';
   if (code === 'email_address_not_authorized') return 'Supabase test email service only sends to authorised team addresses. Configure custom SMTP in Supabase to email all village residents.';
+  if (code === 'invalid_credentials' || /invalid login credentials/i.test(message)) return 'Email or password does not match. Check the registered email, or tap “Forgot password?” to set a new password.';
   return message || 'Email request failed. Please try again later.';
 }
 let authEmailCooldownUntil = 0;
