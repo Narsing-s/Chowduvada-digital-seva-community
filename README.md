@@ -76,3 +76,17 @@ Open `index.html` in a modern browser or serve the repository with any static we
 ## Existing service pause
 
 The Supabase project for **Durgamma Mens Ware** was paused to make room for this separate free-tier project, as explicitly approved by the project owner. Its data was not deleted. The Durgamma Mens Ware app's Supabase-backed features will be unavailable until that project is resumed.
+
+## Enable free website hosting
+
+A GitHub Pages workflow is included at `.github/workflows/deploy-pages.yml`. One-time repository setup is still required:
+
+1. Open this repository on GitHub.
+2. Open **Settings → Pages**.
+3. Under **Build and deployment → Source**, choose **GitHub Actions** and save.
+4. Open **Actions → Deploy Chowduvada community portal to GitHub Pages** and run the workflow if it has not started again after Pages was enabled.
+5. Wait for the deployment job to finish successfully. GitHub will show the confirmed website URL in the workflow run.
+
+The expected project-site address follows the GitHub Pages pattern `https://narsing-s.github.io/Chowduvada-digital-seva-community/`, but do not share it as live until the workflow reports a successful deployment.
+
+After the site is live, set the Supabase Auth **Site URL** and allowed redirect URL to that exact HTTPS address in the Supabase Dashboard. Then test account confirmation and sign-in from the deployed site.
