@@ -345,9 +345,9 @@ async function loadAdminMetrics() {
 }
 async function loadAdminProjects() {
   const {data,error}=await supabase.from('development_projects').select('id,title,status,published,completed_date,expected_completion').order('created_at',{ascending:false}).limit(100);
-  if(error)return showEmpty('#adminProjects',error.message);
-  if(!data?.length)return showEmpty('#adminProjects','No projects have been added yet.');
-  $('#adminProjects').innerHTML=data.map(p=>'<form class="complaint-item admin-complaint-actions" data-project-update="'+esc(p.id)+'"><h4>'+esc(p.title)+'</h4><select name="status">'+['planned','approved','in_progress','completed','on_hold'].map(s=>'<option value="'+s+'" '+(p.status===s?'selected':'')+'>'+esc(s.replaceAll('_',' '))+'</option>').join('')+'</select><label>Expected completion<input name="expected_completion" type="date" value="'+esc(p.expected_completion||'')+'"></label><label>Completed date<input name="completed_date" type="date" value="'+esc(p.completed_date||'')+'"></label><label class="check-label"><input type="checkbox" name="published" '+(p.published?'checked':'')+'> Publicly published</label><button type="submit">Update project</button><p class="form-feedback"></p></form>').join('');
+  if(error)return showEmpty('#adminProjectRecords',error.message);
+  if(!data?.length)return showEmpty('#adminProjectRecords','No projects have been added yet.');
+  $('#adminProjectRecords').innerHTML=data.map(p=>'<form class="admin-record admin-project-record" data-project-update="'+esc(p.id)+'"><h4>'+esc(p.title)+'</h4><select name="status">'+['planned','approved','in_progress','completed','on_hold'].map(s=>'<option value="'+s+'" '+(p.status===s?'selected':'')+'>'+esc(s.replaceAll('_',' '))+'</option>').join('')+'</select><label>Expected completion<input name="expected_completion" type="date" value="'+esc(p.expected_completion||'')+'"></label><label>Completed date<input name="completed_date" type="date" value="'+esc(p.completed_date||'')+'"></label><label class="check-label"><input type="checkbox" name="published" '+(p.published?'checked':'')+'> Publicly published</label><button type="submit">Update project</button><p class="form-feedback"></p></form>').join('');
   $$('[data-project-update]').forEach(form=>form.addEventListener('submit',async event=>{
     event.preventDefault();const v=Object.fromEntries(new FormData(form).entries());
     const payload={status:v.status,expected_completion:v.expected_completion||null,completed_date:v.completed_date||null,published:form.elements.published.checked,verified_by:form.elements.published.checked?currentUser.id:null,verified_at:form.elements.published.checked?new Date().toISOString():null};
@@ -391,13 +391,74 @@ async function loadAdminComplaints() {
     }
   }));
 }
+const ADMIN_CONTENT_CONFIG = {
+  public_notices:{form:'#adminNoticeForm',list:'#adminNoticeRecords',feedback:'#adminNoticeFeedback',title:r=>r.title,detail:r=>r.body||r.notice_type,meta:r=>r.notice_type},
+  public_services:{form:'#adminServiceForm',list:'#adminServiceRecords',feedback:'#adminServiceFeedback',title:r=>r.service_name,detail:r=>r.description||r.department,meta:r=>r.department||'Public service'},
+  village_events:{form:'#adminEventForm',list:'#adminEventRecords',feedback:'#adminEventFeedback',title:r=>r.title,detail:r=>r.description||r.venue,meta:r=>r.venue||'Village event'},
+  emergency_contacts:{form:'#adminEmergencyForm',list:'#adminEmergencyRecords',feedback:'#adminEmergencyFeedback',title:r=>r.service_name,detail:r=>[r.phone,r.alternate_phone,r.address].filter(Boolean).join(' · '),meta:r=>'Emergency contact'}
+};
+const adminLocalDate = value => value ? new Date(value).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}) : 'Not set';
+const toDateTimeLocal = value => {if(!value)return '';const d=new Date(value);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
+async function loadAdminContent(table) {
+  const cfg=ADMIN_CONTENT_CONFIG[table];if(!cfg)return;
+  const root=$(cfg.list);if(!root)return;
+  root.innerHTML='<div class="empty-state">Loading records…</div>';
+  const {data,error}=await supabase.from(table).select('*').order('created_at',{ascending:false}).limit(150);
+  if(error){root.innerHTML='<div class="empty-state">'+esc(error.message)+'</div>';return;}
+  if(!data?.length){root.innerHTML='<div class="empty-state">No records yet. Use the form above to add the first entry.</div>';return;}
+  root.innerHTML=data.map(row=>{
+    const published=Boolean(row.published);
+    const date=adminLocalDate(row.created_at);
+    const detail=cfg.detail(row)||'No additional details';
+    return '<article class="admin-record"><div class="admin-record-main"><div class="admin-record-meta"><span>'+esc(cfg.meta(row)||'')+'</span><span class="admin-publish-state '+(published?'is-published':'is-draft')+'">'+(published?'Published':'Draft')+'</span></div><h4>'+esc(cfg.title(row)||'Untitled')+'</h4><p>'+esc(detail)+'</p><small>Added '+esc(date)+'</small></div><div class="admin-record-actions"><button type="button" data-content-action="edit" data-table="'+table+'" data-id="'+esc(row.id)+'">Edit</button><button type="button" data-content-action="toggle" data-table="'+table+'" data-id="'+esc(row.id)+'">'+(published?'Unpublish':'Publish')+'</button><button type="button" class="danger-action" data-content-action="delete" data-table="'+table+'" data-id="'+esc(row.id)+'">Delete</button></div></article>';
+  }).join('');
+}
+async function handleAdminContentAction(button) {
+  const table=button.dataset.table,cfg=ADMIN_CONTENT_CONFIG[table];if(!cfg||!isAdmin)return;
+  const {data:row,error}=await supabase.from(table).select('*').eq('id',button.dataset.id).single();
+  if(error||!row){feedback(cfg.feedback,error?.message||'Record not found.',true);return;}
+  if(button.dataset.contentAction==='edit'){
+    const form=$(cfg.form);form.reset();
+    for(const [key,value] of Object.entries(row)){
+      const field=form.elements[key];if(!field)continue;
+      if(field.type==='checkbox')field.checked=Boolean(value);
+      else if(field.type==='datetime-local')field.value=toDateTimeLocal(value);
+      else if(field.type!=='file')field.value=Array.isArray(value)?value.join(', '):(value??'');
+    }
+    form.dataset.editing='true';
+    feedback(cfg.feedback,'Editing: '+(cfg.title(row)||'record')+'. Save the form to apply changes.');
+    form.scrollIntoView({behavior:'smooth',block:'start'});return;
+  }
+  if(button.dataset.contentAction==='toggle'){
+    const {error:updateError}=await supabase.from(table).update({published:!row.published}).eq('id',row.id);
+    if(updateError){feedback(cfg.feedback,updateError.message,true);return;}
+    feedback(cfg.feedback,row.published?'Record unpublished.':'Record published.');
+    await loadAdminContent(table);await loadPublicContent();return;
+  }
+  if(button.dataset.contentAction==='delete'){
+    if(!window.confirm('Delete “'+(cfg.title(row)||'this record')+'” permanently?'))return;
+    const {error:deleteError}=await supabase.from(table).delete().eq('id',row.id);
+    if(deleteError){feedback(cfg.feedback,deleteError.message,true);return;}
+    feedback(cfg.feedback,'Record deleted.');await loadAdminContent(table);await loadPublicContent();
+  }
+}
 async function adminSubmit(form,event,table,build,feedbackId) {
   event.preventDefault();
   const values=Object.fromEntries(new FormData(form).entries());
   const payload=build(values);
-  const {error}=await supabase.from(table).insert(payload);
-  feedback(feedbackId,error?error.message:'Saved successfully.',Boolean(error));
-  if(!error){form.reset();await loadPublicContent();}
+  const id=values.id||null;
+  if(id)delete payload.created_by;
+  const result=id
+    ? await supabase.from(table).update(payload).eq('id',id)
+    : await supabase.from(table).insert(payload);
+  feedback(feedbackId,result.error?result.error.message:(id?'Updated successfully.':'Saved successfully.'),Boolean(result.error));
+  if(!result.error){form.reset();delete form.dataset.editing;await loadAdminContent(table);await loadPublicContent();}
+}
+function bindAdminContentActions() {
+  $('#admin')?.addEventListener('click',event=>{
+    const button=event.target.closest('[data-content-action]');
+    if(button)handleAdminContentAction(button);
+  });
 }
 function bindAdminForms() {
   $('#adminProjectForm')?.addEventListener('submit',async event=>{
@@ -527,6 +588,7 @@ function bindAdminForms() {
   });
 }
 function bindAuthForms() {
+  bindAdminContentActions();
   $$('[data-auth-tab]').forEach(tab=>tab.addEventListener('click',()=>{
     const signup=tab.dataset.authTab==='signup';
     $$('[data-auth-tab]').forEach(t=>t.classList.toggle('active',t===tab));
@@ -571,6 +633,10 @@ function bindAuthForms() {
     if(target==='complaints') await loadAdminComplaints();
     else if(target==='suggestions') await loadAdminSuggestions();
     else if(target==='projects') await loadAdminProjects();
+    else if(target==='notices') await loadAdminContent('public_notices');
+    else if(target==='services') await loadAdminContent('public_services');
+    else if(target==='events') await loadAdminContent('village_events');
+    else if(target==='emergency') await loadAdminContent('emergency_contacts');
     else if(target==='village-life') await loadAdminVillageLife();
     else if(target==='overview') await loadAdminMetrics();
   }));
