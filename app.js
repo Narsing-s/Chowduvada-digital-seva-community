@@ -82,7 +82,7 @@ async function refreshAuth(user) {
   if (currentUser) {
     await loadMyComplaints();
     await loadSuggestions();
-    if (isAdmin) { await loadAdminComplaints(); await loadAdminSuggestions(); }
+    if (isAdmin) { await loadAdminComplaints(); await loadAdminSuggestions(); await loadAdminProjects(); await loadAdminMetrics(); }
   }
 }
 async function loadPublicContent() {
@@ -210,6 +210,36 @@ async function submitSuggestion(event) {
   feedback('#suggestionFeedback',error?error.message:'Thank you. Your suggestion has been submitted.',Boolean(error));
   if(!error){event.currentTarget.reset();await loadSuggestions();}
 }
+async function loadAdminMetrics() {
+  const [all,open,resolved,projects]=await Promise.all([
+    supabase.from('complaints').select('id',{count:'exact',head:true}),
+    supabase.from('complaints').select('id',{count:'exact',head:true}).in('status',['submitted','under_review','in_progress','waiting_for_resident']),
+    supabase.from('complaints').select('id',{count:'exact',head:true}).eq('status','resolved'),
+    supabase.from('development_projects').select('id',{count:'exact',head:true})
+  ]);
+  const values=[
+    [currentLanguage()==='te'?'మొత్తం ఫిర్యాదులు':'Total complaints',all.count??'—'],
+    [currentLanguage()==='te'?'పరిష్కారం కావాల్సినవి':'Open complaints',open.count??'—'],
+    [currentLanguage()==='te'?'పరిష్కరించినవి':'Resolved',resolved.count??'—'],
+    [currentLanguage()==='te'?'అభివృద్ధి పనులు':'Projects',projects.count??'—']
+  ];
+  $('#adminMetrics').innerHTML=values.map(([label,value])=>'<div class="metric-card"><span>'+esc(label)+'</span><b>'+esc(value)+'</b></div>').join('');
+}
+async function loadAdminProjects() {
+  const {data,error}=await supabase.from('development_projects').select('id,title,status,published,completed_date,expected_completion').order('created_at',{ascending:false}).limit(100);
+  if(error)return showEmpty('#adminProjects',error.message);
+  if(!data?.length)return showEmpty('#adminProjects','No projects have been added yet.');
+  $('#adminProjects').innerHTML=data.map(p=>'<form class="complaint-item admin-complaint-actions" data-project-update="'+esc(p.id)+'"><h4>'+esc(p.title)+'</h4><select name="status">'+['planned','approved','in_progress','completed','on_hold'].map(s=>'<option value="'+s+'" '+(p.status===s?'selected':'')+'>'+esc(s.replaceAll('_',' '))+'</option>').join('')+'</select><label>Expected completion<input name="expected_completion" type="date" value="'+esc(p.expected_completion||'')+'"></label><label>Completed date<input name="completed_date" type="date" value="'+esc(p.completed_date||'')+'"></label><label class="check-label"><input type="checkbox" name="published" '+(p.published?'checked':'')+'> Publicly published</label><button type="submit">Update project</button><p class="form-feedback"></p></form>').join('');
+  $$('[data-project-update]').forEach(form=>form.addEventListener('submit',async event=>{
+    event.preventDefault();const v=Object.fromEntries(new FormData(form).entries());
+    const payload={status:v.status,expected_completion:v.expected_completion||null,completed_date:v.completed_date||null,published:form.elements.published.checked,verified_by:currentUser.id,verified_at:form.elements.published.checked?new Date().toISOString():null};
+    if(v.status==='completed'&&!payload.completed_date)payload.completed_date=new Date().toISOString().slice(0,10);
+    const {error:updateError}=await supabase.from('development_projects').update(payload).eq('id',form.dataset.projectUpdate);
+    const target=$('.form-feedback',form);
+    if(updateError){target.textContent=updateError.message;target.classList.add('error');}
+    else {target.textContent='Project updated.';await loadAdminProjects();await loadPublicContent();await loadAdminMetrics();}
+  }));
+}
 async function loadAdminSuggestions() {
   const {data,error}=await supabase.from('community_suggestions').select('id,subject,suggestion,area,status,admin_response,created_at').order('created_at',{ascending:true}).limit(100);
   if(error)return showEmpty('#adminSuggestions',error.message);
@@ -257,6 +287,8 @@ function bindAdminForms() {
     const published=form.elements.published.checked;
     const payload={
       title:values.title.trim(),category:values.category,description:values.description.trim(),area:values.area.trim()||null,
+      funding_source:values.funding_source.trim()||null,start_date:values.start_date||null,
+      expected_completion:values.expected_completion||null,completed_date:values.completed_date||null,
       budget_amount:values.budget_amount?Number(values.budget_amount):null,status:values.status,published,
       created_by:currentUser.id,verified_by:published?currentUser.id:null,verified_at:published?new Date().toISOString():null
     };
@@ -276,7 +308,7 @@ function bindAdminForms() {
       if(updateError) feedback('#adminProjectFeedback','Project saved, but photo references could not be saved: '+updateError.message,true);
     }
     if(!$('#adminProjectFeedback').classList.contains('error')) feedback('#adminProjectFeedback','Project saved. Published updates are visible on the public page.');
-    form.reset();await loadPublicContent();
+    form.reset();await loadPublicContent();await loadAdminProjects();await loadAdminMetrics();
   });
   $('#adminNoticeForm')?.addEventListener('submit',event=>{
     const form=event.currentTarget;
@@ -359,7 +391,7 @@ function addLiveContainers() {
 }
 function bindLanguageUpdates() {
   window.addEventListener('languagechange',async()=>{
-    if(currentUser){await loadMyComplaints();if(isAdmin){await loadAdminComplaints();await loadAdminSuggestions();}}
+    if(currentUser){await loadMyComplaints();if(isAdmin){await loadAdminComplaints();await loadAdminSuggestions();await loadAdminProjects();await loadAdminMetrics();}}
     await loadPublicContent();
   });
 }
