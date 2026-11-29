@@ -95,7 +95,6 @@ function updateAuthUI() {
   $('#complaintAuthGate')?.classList.toggle('hidden', signedIn);
   $('#suggestionForm')?.classList.toggle('hidden', !signedIn);
   $('#suggestionGate')?.classList.toggle('hidden', signedIn);
-  $('#admin')?.classList.toggle('hidden', !isAdmin);
   if (!signedIn) {
     showEmpty('#myComplaints', currentLanguage()==='te' ? 'మీ ఫిర్యాదులను చూడటానికి లాగిన్ అవ్వండి.' : 'Sign in to view your complaint history and status updates.');
     showEmpty('#adminComplaints', 'Admin access required.');
@@ -158,7 +157,7 @@ const villageLifeSections = {
 };
 function safeExternalUrl(value) {
   const url=String(value||'').trim();
-  return /^https?:\\/\\//i.test(url) ? url : '';
+  return url.startsWith('https://') || url.startsWith('http://') ? url : '';
 }
 function renderVillageLife(rows) {
   const profile=(rows||[]).filter(item=>item.section==='profile');
