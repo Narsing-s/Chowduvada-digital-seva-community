@@ -442,9 +442,9 @@ function renderAdminComplaints() {
   if(!filtered.length){root.innerHTML='<div class="empty-state">No complaints match these filters.</div>';return;}
   const duplicateOf=new Map();
   adminComplaintRows.forEach(c=>{
-    const key=[c.ward_number,c.category,String(c.subject||'').trim().toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu,' ')].join('|');
+    const key=[c.ward_number,c.category,String(c.subject||'').trim().toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ')].join('|');
     if(!c.subject)return;
-    const match=adminComplaintRows.find(other=>other.id!==c.id&&[other.ward_number,other.category,String(other.subject||'').trim().toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu,' ')].join('|')===key);
+    const match=adminComplaintRows.find(other=>other.id!==c.id&&[other.ward_number,other.category,String(other.subject||'').trim().toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ')].join('|')===key);
     if(match)duplicateOf.set(c.id,match.tracking_code);
   });
   root.innerHTML=filtered.map(c=>{
