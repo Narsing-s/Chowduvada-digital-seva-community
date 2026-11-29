@@ -1,1 +1,332 @@
-const toggle=document.getElementById('langToggle');let lang='en';function setLanguage(next){lang=next;document.documentElement.lang=next;document.body.classList.toggle('te',next==='te');document.querySelectorAll('[data-en][data-te]').forEach(el=>{el.innerHTML=el.dataset[next]});toggle.textContent=next==='en'?'తెలుగు':'English';toggle.setAttribute('aria-label',next==='en'?'Switch to Telugu':'Switch to English')}toggle.addEventListener('click',()=>setLanguage(lang==='en'?'te':'en'));document.getElementById('year').textContent=new Date().getFullYear();const menu=document.getElementById('menuBtn');const nav=document.querySelector('.desktop-nav');menu.addEventListener('click',()=>{const open=nav.classList.toggle('mobile-open');menu.setAttribute('aria-expanded',String(open))});nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('mobile-open');menu.setAttribute('aria-expanded','false')}));
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.86.0';
+
+const SUPABASE_URL = 'https://etivjvxogrobkludmlie.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_91BZjqYNCdnkk4HE0JFvGw_oLwd2Cc_';
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+});
+
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const currentLanguage = () => document.documentElement.lang === 'te' ? 'te' : 'en';
+const fmtDate = value => value ? new Intl.DateTimeFormat(currentLanguage()==='te'?'te-IN':'en-IN',{dateStyle:'medium'}).format(new Date(value)) : '—';
+const categoryNames = {
+  roads:['Roads','రోడ్లు'], drainage:['Drainage','డ్రైనేజీ'], streetlights:['Streetlights','వీధి దీపాలు'],
+  drinking_water:['Drinking water','తాగునీరు'], sanitation:['Sanitation','పారిశుధ్యం'], waste:['Waste','చెత్త'],
+  public_property:['Public property','ప్రజా ఆస్తి'], electricity:['Electricity','విద్యుత్'],
+  water_supply:['Water supply','నీటి సరఫరా'], government_service:['Government service','ప్రభుత్వ సేవ'],
+  other:['Other','ఇతర'], community_buildings:['Public facilities','ప్రజా సదుపాయాలు'],
+  parks:['Parks','పార్కులు'], education:['Education','విద్య'], health:['Health','ఆరోగ్యం']
+};
+const statusNames = {
+  submitted:['Submitted','సమర్పించబడింది'], under_review:['Under review','పరిశీలనలో ఉంది'],
+  in_progress:['In progress','పని జరుగుతోంది'], waiting_for_resident:['Waiting for resident','ఫిర్యాదుదారుని స్పందన కోసం'],
+  resolved:['Resolved','పరిష్కరించబడింది'], closed:['Closed','మూసివేయబడింది'], rejected:['Rejected','తిరస్కరించబడింది']
+};
+const statusName = value => (statusNames[value] || [value,value])[currentLanguage()==='te'?1:0];
+const categoryName = value => (categoryNames[value] || [value,value])[currentLanguage()==='te'?1:0];
+let session = null;
+let currentUser = null;
+let isAdmin = false;
+
+function feedback(selector, message, error = false) {
+  const el = $(selector);
+  if (!el) return;
+  el.textContent = message;
+  el.classList.toggle('error', error);
+}
+function showEmpty(selector, message) {
+  const el = $(selector);
+  if (el) el.innerHTML = '<div class="empty-state">' + esc(message) + '</div>';
+}
+function updateAuthUI() {
+  const signedIn = Boolean(currentUser);
+  $('#authForms')?.classList.toggle('hidden', signedIn);
+  $('#signOutBtn')?.classList.toggle('hidden', !signedIn);
+  $('#accountStatus').textContent = signedIn
+    ? (currentUser.email || 'Signed in') + (isAdmin ? ' · Authorised village administrator' : ' · Resident account')
+    : (currentLanguage()==='te' ? 'లాగిన్ కాలేదు' : 'Not signed in');
+  $('#complaintForm')?.classList.toggle('hidden', !signedIn);
+  $('#complaintAuthGate')?.classList.toggle('hidden', signedIn);
+  $('#suggestionForm')?.classList.toggle('hidden', !signedIn);
+  $('#suggestionGate')?.classList.toggle('hidden', signedIn);
+  $('#admin')?.classList.toggle('hidden', !isAdmin);
+  if (!signedIn) {
+    showEmpty('#myComplaints', currentLanguage()==='te' ? 'మీ ఫిర్యాదులను చూడటానికి లాగిన్ అవ్వండి.' : 'Sign in to view your complaint history and status updates.');
+    showEmpty('#adminComplaints', 'Admin access required.');
+  }
+}
+async function ensureProfile(user, extra = {}) {
+  const meta = user.user_metadata || {};
+  const displayName = extra.display_name || meta.display_name || meta.full_name || user.email?.split('@')[0] || 'Resident';
+  const row = {
+    id: user.id,
+    display_name: displayName,
+    phone: extra.phone || meta.phone || null,
+    preferred_language: currentLanguage()
+  };
+  const { error } = await supabase.from('profiles').upsert(row, { onConflict: 'id' });
+  if (error) console.warn('Profile could not be saved:', error.message);
+}
+async function refreshAuth(user) {
+  currentUser = user || null;
+  session = user ? (await supabase.auth.getSession()).data.session : null;
+  isAdmin = false;
+  if (currentUser) {
+    await ensureProfile(currentUser);
+    const { data, error } = await supabase.rpc('is_village_admin');
+    if (!error) isAdmin = data === true;
+  }
+  updateAuthUI();
+  if (currentUser) {
+    await loadMyComplaints();
+    await loadSuggestions();
+    if (isAdmin) await loadAdminComplaints();
+  }
+}
+async function loadPublicContent() {
+  const [projects, notices, events, services, contacts] = await Promise.all([
+    supabase.from('development_projects').select('*').eq('published', true).order('updated_at',{ascending:false}),
+    supabase.from('public_notices').select('*').eq('published', true).order('created_at',{ascending:false}),
+    supabase.from('village_events').select('*').eq('published', true).order('starts_at',{ascending:true}),
+    supabase.from('public_services').select('*').eq('published', true).order('service_name'),
+    supabase.from('emergency_contacts').select('*').eq('published', true).order('display_order')
+  ]);
+  renderProjects(projects.data || []);
+  renderNotices(notices.data || []);
+  renderEvents(events.data || []);
+  renderServices(services.data || []);
+  renderEmergencyContacts(contacts.data || []);
+}
+function renderProjects(rows) {
+  const root = $('#developmentList');
+  if (!rows.length) return showEmpty('#developmentList', currentLanguage()==='te'?'ఇంకా నిర్ధారించిన అభివృద్ధి పనులు ప్రచురించలేదు.':'No development projects have been published yet. Verified updates will appear here.');
+  root.innerHTML = rows.map(item => {
+    const status = item.status.replaceAll('_',' ');
+    const photos = [...(item.before_photos||[]),...(item.progress_photos||[]),...(item.after_photos||[])];
+    return '<article class="data-card"><div class="row-meta"><span class="data-meta">'+esc(categoryName(item.category))+'</span><span class="project-status '+esc(item.status)+'">'+esc(status)+'</span></div><h3>'+esc(item.title)+'</h3><p>'+esc(item.description)+'</p><div class="data-meta">'+esc(item.area||'Chowduvada')+' · '+esc(item.start_date?fmtDate(item.start_date):'')+(item.completed_date?' · '+esc(fmtDate(item.completed_date)):'')+'</div>'+(item.budget_amount?'<p><b>₹'+esc(Number(item.budget_amount).toLocaleString('en-IN'))+'</b> · '+esc(item.funding_source||'Funding details')+'</p>':'')+(photos.length?'<div class="project-photo-count">'+photos.length+' verified photo(s)</div>':'')+'</article>';
+  }).join('');
+}
+function renderNotices(rows) {
+  const root = $('#updates');
+  const container = $('.notice-live-list', root);
+  if (!container) return;
+  if (!rows.length) return showEmpty('.notice-live-list','Verified announcements and public notices will appear here.');
+  container.innerHTML = rows.map(n=>'<article class="data-card"><div class="data-meta">'+esc(n.notice_type.toUpperCase())+' · '+esc(fmtDate(n.created_at))+'</div><h3>'+esc(n.title)+'</h3><p>'+esc(n.body)+'</p></article>').join('');
+}
+function renderEvents(rows) {
+  const root = $('#events');
+  const container = $('.event-live-list', root);
+  if (!container) return;
+  if (!rows.length) return showEmpty('.event-live-list','Confirmed community events will appear here.');
+  container.innerHTML = rows.map(e=>'<article class="data-card"><div class="data-meta">'+esc(fmtDate(e.starts_at))+(e.venue?' · '+esc(e.venue):'')+'</div><h3>'+esc(e.title)+'</h3><p>'+esc(e.description||'')+'</p></article>').join('');
+}
+function renderServices(rows) {
+  if (!rows.length) return showEmpty('#servicesList',currentLanguage()==='te'?'నిర్ధారించిన సేవల వివరాలు త్వరలో ఇక్కడ కనిపిస్తాయి.':'Verified service information will be published here.');
+  $('#servicesList').innerHTML = rows.map(s=>'<article class="data-card"><h3>'+esc(s.service_name)+'</h3><p>'+esc(s.description||'')+'</p>'+(s.department?'<div class="data-meta">'+esc(s.department)+'</div>':'')+(s.required_documents?.length?'<p><b>Documents:</b> '+esc(s.required_documents.join(', '))+'</p>':'')+(s.office_address?'<p>'+esc(s.office_address)+'</p>':'')+(s.contact_phone?'<p><a href="tel:'+esc(s.contact_phone)+'">'+esc(s.contact_phone)+'</a></p>':'')+(s.official_url?'<p><a href="'+esc(s.official_url)+'" target="_blank" rel="noopener">Official website ↗</a></p>':'')+'</article>').join('');
+}
+function renderEmergencyContacts(rows) {
+  if (!rows.length) return showEmpty('#emergencyList',currentLanguage()==='te'?'అధికారికంగా నిర్ధారించిన అత్యవసర నంబర్లు జోడించిన తర్వాత ఇక్కడ కనిపిస్తాయి.':'Verified emergency contacts will appear here once the community team confirms them.');
+  $('#emergencyList').innerHTML = rows.map(c=>'<article class="data-card"><div class="data-meta">VERIFIED PUBLIC CONTACT</div><h3>'+esc(c.service_name)+'</h3><p>'+(c.address?esc(c.address)+'<br>':'')+esc(c.notes||'')+'</p><a href="tel:'+esc(c.phone)+'">'+esc(c.phone)+'</a>'+(c.alternate_phone?'<p><a href="tel:'+esc(c.alternate_phone)+'">'+esc(c.alternate_phone)+'</a></p>':'')+'</article>').join('');
+}
+async function loadMyComplaints() {
+  const {data,error}=await supabase.from('complaints').select('id,tracking_code,category,subject,description,village_area,status,submitted_at,updated_at').order('submitted_at',{ascending:false});
+  if(error) return showEmpty('#myComplaints','Could not load your complaints. Please refresh and try again.');
+  if(!data?.length) return showEmpty('#myComplaints',currentLanguage()==='te'?'మీరు ఇంకా ఫిర్యాదు సమర్పించలేదు.':'You have not submitted a complaint yet.');
+  $('#myComplaints').innerHTML=data.map(c=>'<article class="complaint-item"><div class="row-meta"><span class="data-meta">'+esc(c.tracking_code)+'</span><span class="complaint-status '+esc(c.status)+'">'+esc(statusName(c.status))+'</span></div><h4>'+esc(c.subject)+'</h4><p>'+esc(categoryName(c.category))+' · '+esc(c.village_area||'Chowduvada')+'<br>'+esc(fmtDate(c.submitted_at))+'</p><button type="button" data-view-complaint="'+esc(c.id)+'">'+(currentLanguage()==='te'?'పురోగతి చూడండి':'View progress')+' →</button><div id="timeline-'+esc(c.id)+'" class="timeline hidden"></div></article>').join('');
+  $$('[data-view-complaint]').forEach(button=>button.addEventListener('click',()=>toggleTimeline(button.dataset.viewComplaint)));
+}
+async function toggleTimeline(id) {
+  const root=$('#timeline-'+id);
+  if(!root) return;
+  if(!root.classList.contains('hidden')) {root.classList.add('hidden');return;}
+  root.classList.remove('hidden');
+  root.innerHTML='<div class="timeline-entry">Loading updates…</div>';
+  const [{data:updates,error},{data:files}] = await Promise.all([
+    supabase.from('complaint_updates').select('status,public_note,created_at').eq('complaint_id',id).order('created_at'),
+    supabase.from('complaint_attachments').select('storage_path').eq('complaint_id',id)
+  ]);
+  if(error) {root.textContent='Could not load updates.';return;}
+  const fileLinks=[];
+  for(const file of files||[]) {
+    const {data}=await supabase.storage.from('complaint-evidence').createSignedUrl(file.storage_path,300);
+    if(data?.signedUrl) fileLinks.push('<a class="attachment-link" href="'+esc(data.signedUrl)+'" target="_blank" rel="noopener">View attachment ↗</a>');
+  }
+  const entries=(updates||[]).map(u=>'<div class="timeline-entry"><b>'+esc(statusName(u.status))+' · '+esc(fmtDate(u.created_at))+'</b>'+esc(u.public_note)+'</div>').join('');
+  root.innerHTML=(entries||'<div class="timeline-entry">Your complaint has been received. The status will update when reviewed.</div>')+fileLinks.join('');
+}
+async function submitComplaint(event) {
+  event.preventDefault();
+  if(!currentUser) return feedback('#complaintFeedback','Please sign in first.',true);
+  const form=event.currentTarget;
+  const values=Object.fromEntries(new FormData(form).entries());
+  const file=values.evidence;
+  if(file && file.size>10*1024*1024) return feedback('#complaintFeedback','File is larger than 10 MB.',true);
+  const payload={
+    user_id:currentUser.id,category:values.category,subject:values.subject.trim(),description:values.description.trim(),
+    village_area:values.village_area.trim()||null,landmark:values.landmark.trim()||null,
+    contact_name:values.contact_name.trim()||null,contact_phone:values.contact_phone.trim()||null
+  };
+  const button=$('button[type="submit"]',form);button.disabled=true;
+  feedback('#complaintFeedback','Submitting your complaint securely…');
+  const {data:complaint,error}=await supabase.from('complaints').insert(payload).select('id,tracking_code').single();
+  if(error){feedback('#complaintFeedback',error.message,true);button.disabled=false;return;}
+  let evidenceMessage='';
+  if(file && file.size>0) {
+    const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+    const path=currentUser.id+'/'+complaint.id+'/'+Date.now()+'-'+safeName;
+    const {error:uploadError}=await supabase.storage.from('complaint-evidence').upload(path,file,{contentType:file.type,upsert:false});
+    if(uploadError) evidenceMessage=' Complaint saved, but attachment upload failed: '+uploadError.message;
+    else {
+      const {error:attachError}=await supabase.from('complaint_attachments').insert({complaint_id:complaint.id,storage_path:path,uploaded_by:currentUser.id});
+      if(attachError) evidenceMessage=' Complaint saved, but attachment record could not be added.';
+    }
+  }
+  feedback('#complaintFeedback','Complaint submitted. Your tracking ID is '+complaint.tracking_code+'.'+evidenceMessage);
+  form.reset();
+  button.disabled=false;
+  await loadMyComplaints();
+}
+async function loadSuggestions() {
+  const {data,error}=await supabase.from('community_suggestions').select('id,subject,status,admin_response,created_at').order('created_at',{ascending:false});
+  const root=$('#suggestionHistory');
+  if(!root) return;
+  if(error||!data?.length) return showEmpty('#suggestionHistory','Your submitted ideas and review status will appear here.');
+  root.innerHTML=data.map(s=>'<article class="complaint-item"><div class="row-meta"><h4>'+esc(s.subject)+'</h4><span class="complaint-status">'+esc(s.status)+'</span></div><p>'+esc(s.admin_response||'Awaiting review')+'</p></article>').join('');
+}
+async function submitSuggestion(event) {
+  event.preventDefault();
+  if(!currentUser)return;
+  const values=Object.fromEntries(new FormData(event.currentTarget).entries());
+  const {error}=await supabase.from('community_suggestions').insert({user_id:currentUser.id,subject:values.subject.trim(),suggestion:values.suggestion.trim(),area:values.area.trim()||null});
+  feedback('#suggestionFeedback',error?error.message:'Thank you. Your suggestion has been submitted.',Boolean(error));
+  if(!error){event.currentTarget.reset();await loadSuggestions();}
+}
+async function loadAdminComplaints() {
+  const {data,error}=await supabase.from('complaints').select('id,tracking_code,category,subject,description,village_area,contact_name,contact_phone,status,submitted_at').order('submitted_at',{ascending:true}).limit(100);
+  if(error)return showEmpty('#adminComplaints',error.message);
+  if(!data?.length)return showEmpty('#adminComplaints','No complaints have been submitted yet.');
+  $('#adminComplaints').innerHTML=data.map(c=>'<article class="complaint-item"><div class="row-meta"><span class="data-meta">'+esc(c.tracking_code)+'</span><span class="complaint-status">'+esc(statusName(c.status))+'</span></div><h4>'+esc(c.subject)+'</h4><p>'+esc(categoryName(c.category))+' · '+esc(c.village_area||'Area not provided')+'<br>'+esc(c.contact_name||'Resident')+(c.contact_phone?' · '+esc(c.contact_phone):'')+'<br>'+esc(c.description)+'</p><form class="admin-complaint-actions" data-admin-update="'+esc(c.id)+'"><select name="status">'+Object.keys(statusNames).map(s=>'<option value="'+s+'" '+(s===c.status?'selected':'')+'>'+esc(statusName(s))+'</option>').join('')+'</select><textarea name="public_note" rows="2" required placeholder="Public update visible to the resident"></textarea><button type="submit">Save status update</button><p class="form-feedback"></p></form></article>').join('');
+  $$('[data-admin-update]').forEach(form=>form.addEventListener('submit',async event=>{
+    event.preventDefault();const formEl=event.currentTarget;const v=Object.fromEntries(new FormData(formEl).entries());
+    const {error:insertError}=await supabase.from('complaint_updates').insert({complaint_id:formEl.dataset.adminUpdate,actor_id:currentUser.id,status:v.status,public_note:v.public_note.trim()});
+    const target=$('.form-feedback',formEl);
+    if(insertError){target.textContent=insertError.message;target.classList.add('error');}
+    else {target.textContent='Status updated.';await loadAdminComplaints();await loadMyComplaints();}
+  }));
+}
+async function adminSubmit(form,event,table,build,feedbackId) {
+  event.preventDefault();
+  const values=Object.fromEntries(new FormData(form).entries());
+  const payload=build(values);
+  const {error}=await supabase.from(table).insert(payload);
+  feedback(feedbackId,error?error.message:'Saved successfully.',Boolean(error));
+  if(!error){form.reset();await loadPublicContent();}
+}
+function bindAdminForms() {
+  $('#adminProjectForm')?.addEventListener('submit',event=>{
+    const form=event.currentTarget;
+    adminSubmit(form,event,'development_projects',v=>({
+      title:v.title.trim(),category:v.category,description:v.description.trim(),area:v.area.trim()||null,
+      budget_amount:v.budget_amount?Number(v.budget_amount):null,status:v.status,published:form.elements.published.checked,
+      created_by:currentUser.id,verified_by:form.elements.published.checked?currentUser.id:null,
+      verified_at:form.elements.published.checked?new Date().toISOString():null
+    }),'#adminProjectFeedback');
+  });
+  $('#adminNoticeForm')?.addEventListener('submit',event=>{
+    const form=event.currentTarget;
+    adminSubmit(form,event,'public_notices',v=>({
+      title:v.title.trim(),notice_type:v.notice_type,body:v.body.trim(),
+      starts_at:v.starts_at?new Date(v.starts_at).toISOString():null,
+      expires_at:v.expires_at?new Date(v.expires_at).toISOString():null,
+      published:form.elements.published.checked,created_by:currentUser.id
+    }),'#adminNoticeFeedback');
+  });
+  $('#adminEmergencyForm')?.addEventListener('submit',event=>{
+    const form=event.currentTarget;
+    adminSubmit(form,event,'emergency_contacts',v=>({
+      service_name:v.service_name.trim(),phone:v.phone.trim(),alternate_phone:v.alternate_phone.trim()||null,
+      address:v.address.trim()||null,notes:v.notes.trim()||null,published:form.elements.published.checked,created_by:currentUser.id
+    }),'#adminEmergencyFeedback');
+  });
+}
+function bindAuthForms() {
+  $$('[data-auth-tab]').forEach(tab=>tab.addEventListener('click',()=>{
+    const signup=tab.dataset.authTab==='signup';
+    $$('[data-auth-tab]').forEach(t=>t.classList.toggle('active',t===tab));
+    $('#signInForm').classList.toggle('hidden',signup);
+    $('#signUpForm').classList.toggle('hidden',!signup);
+  }));
+  $('#signInForm').addEventListener('submit',async event=>{
+    event.preventDefault();const v=Object.fromEntries(new FormData(event.currentTarget).entries());
+    feedback('#signInFeedback','Signing in…');
+    const {data,error}=await supabase.auth.signInWithPassword({email:v.email,password:v.password});
+    feedback('#signInFeedback',error?error.message:'Signed in.',Boolean(error));
+    if(!error)await refreshAuth(data.user);
+  });
+  $('#signUpForm').addEventListener('submit',async event=>{
+    event.preventDefault();const v=Object.fromEntries(new FormData(event.currentTarget).entries());
+    feedback('#signUpFeedback','Creating your account…');
+    const {data,error}=await supabase.auth.signUp({email:v.email,password:v.password,options:{data:{display_name:v.display_name.trim(),phone:v.phone.trim()||null}}});
+    if(error)return feedback('#signUpFeedback',error.message,true);
+    if(data.session && data.user){await ensureProfile(data.user,{display_name:v.display_name,phone:v.phone});await refreshAuth(data.user);feedback('#signUpFeedback','Account created successfully.');}
+    else feedback('#signUpFeedback','Account created. Please check your email to confirm your address, then sign in.');
+  });
+  $('#signOutBtn').addEventListener('click',async()=>{
+    const {error}=await supabase.auth.signOut();
+    if(error) return alert(error.message);
+    await refreshAuth(null);
+  });
+}
+function addLiveContainers() {
+  const updates=$('#updates');
+  if(updates && !$('.notice-live-list',updates)){
+    const node=document.createElement('div');node.className='dynamic-grid notice-live-list';
+    updates.insertBefore(node,$('.update-card',updates));
+  }
+  const events=$('#events');
+  if(events && !$('.event-live-list',events)){
+    const node=document.createElement('div');node.className='dynamic-grid event-live-list';
+    events.insertBefore(node,$('.event-empty',events));
+  }
+  const suggestion=$('#suggestions');
+  if(suggestion && !$('#suggestionHistory')){
+    const node=document.createElement('div');node.id='suggestionHistory';node.className='dynamic-grid';
+    suggestion.appendChild(node);
+  }
+}
+function bindLanguageUpdates() {
+  window.addEventListener('languagechange',async()=>{
+    if(currentUser){await loadMyComplaints();if(isAdmin)await loadAdminComplaints();}
+    await loadPublicContent();
+  });
+}
+async function init() {
+  $('#year').textContent=new Date().getFullYear();
+  const toggle=$('#langToggle');let lang='en';
+  function setLanguage(next){
+    lang=next;document.documentElement.lang=next;document.body.classList.toggle('te',next==='te');
+    $$('[data-en][data-te]').forEach(el=>{el.innerHTML=el.dataset[next];});
+    toggle.textContent=next==='en'?'తెలుగు':'English';
+    toggle.setAttribute('aria-label',next==='en'?'Switch to Telugu':'Switch to English');
+    window.dispatchEvent(new Event('languagechange'));
+  }
+  toggle.addEventListener('click',()=>setLanguage(lang==='en'?'te':'en'));
+  const menu=$('#menuBtn');const nav=$('.desktop-nav');
+  menu.addEventListener('click',()=>{const open=nav.classList.toggle('mobile-open');menu.setAttribute('aria-expanded',String(open));});
+  nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('mobile-open');menu.setAttribute('aria-expanded','false');}));
+  addLiveContainers();bindAuthForms();bindAdminForms();bindLanguageUpdates();
+  $('#complaintForm').addEventListener('submit',submitComplaint);
+  $('#suggestionForm').addEventListener('submit',submitSuggestion);
+  const {data:{session:activeSession}}=await supabase.auth.getSession();
+  await refreshAuth(activeSession?.user||null);
+  await loadPublicContent();
+  supabase.auth.onAuthStateChange((_event,newSession)=>{
+    refreshAuth(newSession?.user||null);
+  });
+}
+init().catch(error=>{
+  console.error('Chowduvada portal initialisation failed:',error);
+  const el=$('#accountStatus');if(el)el.textContent='Portal could not connect. Please refresh or try again later.';
+});
