@@ -86,6 +86,7 @@ function setCommunityPanelFromHash(){
   const requested=(window.location.hash||'').slice(1);
   const panel=allowed.has(requested)?requested:'dashboard';
   document.querySelectorAll('main#home > section').forEach(section=>{
+    if(section.id==='admin')return;
     const active=section.id===panel;
     section.classList.toggle('portal-active',active);
     section.setAttribute('aria-hidden',active?'false':'true');
