@@ -15,6 +15,7 @@ function authEmailError(error) {
   const message = String(error?.message || '');
   if (code === 'over_email_send_rate_limit' || /email rate limit|only request this after/i.test(message)) return 'Email sending is temporarily rate-limited. Please wait at least 60 seconds before trying again. Repeated retries will extend the delay.';
   if (code === 'email_address_not_authorized') return 'Supabase test email service only sends to authorised team addresses. Configure custom SMTP in Supabase to email all village residents.';
+  if (/duplicate key|users_email_partial_key|already registered/i.test(message)) return 'An account already exists for this email. Please sign in or use Resend email confirmation.';
   if (code === 'invalid_credentials' || /invalid login credentials/i.test(message)) return 'Email or password does not match. Check the registered email, or tap “Forgot password?” to set a new password.';
   return message || 'Email request failed. Please try again later.';
 }
@@ -63,6 +64,7 @@ let session = null;
 let currentUser = null;
 let isAdmin = false;
 let isPasswordRecovery = false;
+let adminLoginRequested = false;
 
 function feedback(selector, message, error = false) {
   const el = $(selector);
@@ -83,7 +85,8 @@ function updateAuthUI() {
   const adminButton=$('#adminOpenBtn');
   adminButton?.classList.toggle('hidden',!isAdmin);
   if(adminButton){ const label=adminButton.querySelector('span'); if(label) label.textContent='Admin portal'; adminButton.setAttribute('aria-label','Open admin portal'); }
-  if(!isAdmin){ $('#admin')?.classList.add('hidden'); document.body.classList.remove('admin-portal-open'); }
+  document.body.classList.toggle('admin-session', signedIn && isAdmin);
+  if(!isAdmin){ $('#admin')?.classList.add('hidden'); document.body.classList.remove('admin-portal-open','admin-session'); }
   $('#profileEmail').textContent = currentUser?.email || '';
   if (signedIn) { const form=$('#profileEditForm'); if(form && !form.dataset.loaded){form.elements.display_name.value=currentUser.user_metadata?.display_name||currentUser.user_metadata?.full_name||currentUser.email?.split('@')[0]||'';form.elements.phone.value=currentUser.user_metadata?.phone||'';} }
   $('#signOutBtn')?.classList.toggle('hidden', !signedIn);
@@ -112,6 +115,14 @@ async function ensureProfile(user, extra = {}) {
   const { error } = await supabase.from('profiles').upsert(row, { onConflict: 'id' });
   if (error) console.warn('Profile could not be saved:', error.message);
 }
+function openAdminPortal(){
+  if(!currentUser || !isAdmin) return false;
+  $('#admin')?.classList.remove('hidden');
+  document.body.classList.add('admin-portal-open','admin-session');
+  document.querySelector('[data-admin-tab="overview"]')?.click();
+  window.scrollTo({top:0,behavior:'instant'});
+  return true;
+}
 async function refreshAuth(user) {
   currentUser = user || null;
   session = user ? (await supabase.auth.getSession()).data.session : null;
@@ -131,7 +142,7 @@ async function refreshAuth(user) {
     }
     await loadMyComplaints();
     await loadSuggestions();
-    if (isAdmin) { await loadAdminComplaints(); await loadAdminSuggestions(); await loadAdminProjects(); await loadAdminVillageLife(); await loadAdminMetrics(); }
+    if (isAdmin) { await loadAdminComplaints(); await loadAdminSuggestions(); await loadAdminProjects(); await loadAdminVillageLife(); await loadAdminMetrics(); openAdminPortal(); }
   }
 }
 async function loadPublicContent() {
@@ -519,22 +530,23 @@ function bindAuthForms() {
     $('#signUpForm').classList.toggle('hidden',!signup);
   }));
   $('#adminLoginInlineBtn')?.addEventListener('click',()=>{
+    adminLoginRequested=true;
     document.querySelector('[data-auth-tab="signin"]')?.click();
     const emailInput=$('#signInForm')?.elements?.email;
-    feedback('#signInFeedback','Administrator access: sign in with the email and password of an account already assigned the village administrator role. This option does not grant admin permissions.',false);
+    feedback('#signInFeedback','Admin sign-in selected. Use an account already assigned the village administrator role. Access is checked securely after sign-in.',false);
     emailInput?.focus({preventScroll:true});
     emailInput?.scrollIntoView({behavior:'smooth',block:'center'});
   });
-  $('#adminOpenBtn')?.addEventListener('click',()=>{
-    if(!currentUser || !isAdmin) return;
-    $('#admin')?.classList.remove('hidden');
-    document.body.classList.add('admin-portal-open');
-    document.querySelector('[data-admin-tab="overview"]')?.click();
-    window.scrollTo({top:0,behavior:'instant'});
+  $('#adminOpenBtn')?.addEventListener('click',openAdminPortal);
+  $('#adminSignOutBtn')?.addEventListener('click',async()=>{
+    await supabase.auth.signOut({scope:'local'});
+    session=null;currentUser=null;isAdmin=false;adminLoginRequested=false;
+    await refreshAuth(null);
+    feedback('#signInFeedback','You have been signed out from the administrator portal.');
   });
   $('#adminCloseBtn')?.addEventListener('click',()=>{
     $('#admin')?.classList.add('hidden');
-    document.body.classList.remove('admin-portal-open');
+    document.body.classList.remove('admin-portal-open','admin-session');
     window.scrollTo({top:0,behavior:'smooth'});
   });
   $$('[data-admin-tab]').forEach(button=>button.addEventListener('click',()=>{
@@ -577,9 +589,11 @@ function bindAuthForms() {
   $('#forgotPasswordBtn')?.addEventListener('click',async()=>{
     const email=$('#signInForm').elements.email.value.trim();
     if(!email)return feedback('#signInFeedback','Enter your registered email address first.',true);
+    if(checkAuthEmailCooldown()) return;
     feedback('#signInFeedback','Requesting a password reset link…');
     const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:authRedirectTo()});
-    feedback('#signInFeedback',error?error.message:'If an account exists for this email, a password reset link has been requested. Check your inbox.',Boolean(error));
+    if(error) feedback('#signInFeedback',authEmailError(error),true);
+    else {setAuthEmailCooldown($('#forgotPasswordBtn'));feedback('#signInFeedback','Password reset email requested. Check your inbox and spam folder. Delivery depends on Supabase Auth SMTP configuration.');}
   });
   $('#recoveryPasswordForm')?.addEventListener('submit',async event=>{
     event.preventDefault();const form=event.currentTarget;const values=Object.fromEntries(new FormData(form).entries());
@@ -599,6 +613,28 @@ function bindAuthForms() {
     const {error}=await supabase.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:authRedirectTo()}});
     if(error){button.disabled=false;feedback('#signInFeedback',authEmailError(error),true);}
     else {setAuthEmailCooldown(button);feedback('#signInFeedback','Sign-in link requested. Check your inbox and spam folder. Open it on this same device/browser.');}
+  });
+  $('#adminSmtpTestBtn')?.addEventListener('click',async()=>{
+    if(!currentUser || !isAdmin) return feedback('#adminEmailTestFeedback','Administrator access required.',true);
+    const button=$('#adminSmtpTestBtn');button.disabled=true;
+    feedback('#adminEmailTestFeedback','Checking SMTP connection and sending a test message to your administrator email…');
+    try{
+      const {data,error}=await supabase.functions.invoke('admin-email-test',{method:'POST'});
+      if(error) feedback('#adminEmailTestFeedback','SMTP test failed: '+(error.message||'Function request failed.'),true);
+      else if(data?.sent) feedback('#adminEmailTestFeedback','SMTP connection verified and test email accepted for '+currentUser.email+'. Check inbox and spam folder.');
+      else if(data?.reason==='smtp_not_configured') feedback('#adminEmailTestFeedback','SMTP is not configured in Supabase Edge Function secrets. Add SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD and SMTP_FROM. No email was sent.',true);
+      else feedback('#adminEmailTestFeedback','SMTP test failed: '+(data?.message||data?.reason||'Unknown delivery error.'),true);
+    }catch(error){feedback('#adminEmailTestFeedback','SMTP test failed: '+error.message,true);}
+    finally{button.disabled=false;}
+  });
+  $('#adminAuthEmailTestBtn')?.addEventListener('click',async()=>{
+    if(!currentUser?.email || !isAdmin) return feedback('#adminEmailTestFeedback','Administrator access required.',true);
+    if(checkAuthEmailCooldown()) return;
+    const button=$('#adminAuthEmailTestBtn');button.disabled=true;
+    feedback('#adminEmailTestFeedback','Requesting a Supabase Auth sign-in email for '+currentUser.email+'…');
+    const {error}=await supabase.auth.signInWithOtp({email:currentUser.email,options:{shouldCreateUser:false,emailRedirectTo:authRedirectTo()}});
+    if(error){button.disabled=false;feedback('#adminEmailTestFeedback','Auth email test failed: '+authEmailError(error),true);}
+    else{setAuthEmailCooldown(button);feedback('#adminEmailTestFeedback','Supabase accepted the sign-in email request. This confirms request acceptance, not inbox delivery. Check inbox/spam and verify Auth SMTP settings.');}
   });
   $('#resendConfirmationBtn')?.addEventListener('click',async()=>{
     const email=$('#signInForm').elements.email.value.trim();
@@ -636,8 +672,17 @@ function bindAuthForms() {
     event.preventDefault();const v=Object.fromEntries(new FormData(event.currentTarget).entries());
     feedback('#signInFeedback','Signing in…');
     const {data,error}=await supabase.auth.signInWithPassword({email:v.email,password:v.password});
-    feedback('#signInFeedback',error?error.message:'Signed in.',Boolean(error));
-    if(!error)await refreshAuth(data.user);
+    if(error){adminLoginRequested=false;feedback('#signInFeedback',authEmailError(error),true);return;}
+    await refreshAuth(data.user);
+    if(adminLoginRequested && !isAdmin){
+      adminLoginRequested=false;
+      await supabase.auth.signOut({scope:'local'});
+      await refreshAuth(null);
+      feedback('#signInFeedback','This account is not assigned village administrator access. Use a resident account to enter the community.');
+      return;
+    }
+    adminLoginRequested=false;
+    if(isAdmin) openAdminPortal();
   });
   $('#signUpForm').addEventListener('submit',async event=>{
     event.preventDefault();const v=Object.fromEntries(new FormData(event.currentTarget).entries());
