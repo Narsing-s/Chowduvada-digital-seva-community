@@ -803,6 +803,7 @@ function bindAuthForms() {
       const active=panel.dataset.adminPanel===target;
       panel.hidden=!active;
       panel.classList.toggle('hidden',!active);
+      panel.style.display=active?'block':'none';
       panel.setAttribute('aria-hidden',String(!active));
     });
     if(target==='complaints') await loadAdminComplaints();
