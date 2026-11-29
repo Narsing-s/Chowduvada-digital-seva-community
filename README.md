@@ -128,6 +128,7 @@ After the site is live, set the Supabase Auth **Site URL** and allowed redirect 
 - Counts use published records only. No population estimates or fabricated village statistics are seeded.
 - Admin-only aggregate operations CSV for complaint status/priority, project status/budget and resident ratings. It excludes resident names, phone numbers, descriptions, IDs and attachments.
 - Complaint administrators can assign a department while updating priority and status.
+- Public service and government-scheme entries now display eligibility and required documents in English or Telugu; external links are restricted to HTTP(S).
 - Dashboard caches only public aggregate information for offline viewing.
 - Four additive indexes improve notification and Village Life foreign-key lookups; existing data and RLS policies are unchanged.
 - GitHub Pages validates both JavaScript modules and static-site/PWA assets before deployment.
