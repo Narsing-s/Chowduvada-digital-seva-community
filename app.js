@@ -45,6 +45,8 @@ function updateAuthUI() {
   document.body.classList.toggle('auth-required', !signedIn);
   $('#authForms')?.classList.toggle('hidden', signedIn);
   $('#signOutBtn')?.classList.toggle('hidden', !signedIn);
+  $('#deleteAccountBtn')?.classList.toggle('hidden', !signedIn);
+  $('#deleteAccountPanel')?.classList.add('hidden');
   $('#accountStatus').textContent = signedIn
     ? (currentUser.email || 'Signed in') + (isAdmin ? ' · Authorised village administrator' : ' · Resident account')
     : (currentLanguage()==='te' ? 'లాగిన్ కాలేదు' : 'Not signed in');
@@ -352,6 +354,36 @@ function bindAuthForms() {
     $('#signInForm').classList.toggle('hidden',signup);
     $('#signUpForm').classList.toggle('hidden',!signup);
   }));
+  $('#resendConfirmationBtn')?.addEventListener('click',async()=>{
+    const email=$('#signInForm').elements.email.value.trim();
+    if(!email) return feedback('#signInFeedback','Enter your email address first.',true);
+    feedback('#signInFeedback','Sending a fresh confirmation email…');
+    const {error}=await supabase.auth.resend({type:'signup',email,options:{emailRedirectTo:'https://narsing-s.github.io/Chowduvada-digital-seva-community/'}});
+    feedback('#signInFeedback',error?error.message:'If this address has an unconfirmed account, a new confirmation email has been requested.',Boolean(error));
+  });
+  $('#deleteAccountBtn')?.addEventListener('click',()=>$('#deleteAccountPanel')?.classList.toggle('hidden'));
+  $('#cancelDeleteAccountBtn')?.addEventListener('click',()=>$('#deleteAccountPanel')?.classList.add('hidden'));
+  $('#deleteAccountForm')?.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(!currentUser?.email) return feedback('#deleteAccountFeedback','Please sign in again.',true);
+    const form=event.currentTarget;
+    const values=Object.fromEntries(new FormData(form).entries());
+    if(values.confirm_word.trim().toUpperCase()!=='DELETE') return feedback('#deleteAccountFeedback','Type DELETE exactly to confirm permanent account removal.',true);
+    if(!window.confirm('Permanently delete your Chowduvada account, complaints, suggestions and private complaint attachments? This cannot be undone.')) return;
+    const submit=$('button[type="submit"]',form);submit.disabled=true;
+    feedback('#deleteAccountFeedback','Verifying your password…');
+    const {error:reauthError}=await supabase.auth.signInWithPassword({email:currentUser.email,password:values.password});
+    if(reauthError){feedback('#deleteAccountFeedback','Password verification failed: '+reauthError.message,true);submit.disabled=false;return;}
+    feedback('#deleteAccountFeedback','Deleting your account and private data securely…');
+    const {data,error}=await supabase.functions.invoke('delete-account',{method:'POST'});
+    if(error||!data?.success){feedback('#deleteAccountFeedback',data?.error||error?.message||'Account deletion failed. Please try again.',true);submit.disabled=false;return;}
+    await supabase.auth.signOut({scope:'local'});
+    await refreshAuth(null);
+    form.reset();
+    $('#accountStatus').textContent='Your account was deleted successfully.';
+    feedback('#signInFeedback',data.emailNotice||'Your account was deleted successfully.');
+    submit.disabled=false;
+  });
   $('#signInForm').addEventListener('submit',async event=>{
     event.preventDefault();const v=Object.fromEntries(new FormData(event.currentTarget).entries());
     feedback('#signInFeedback','Signing in…');
