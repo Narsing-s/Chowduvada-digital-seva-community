@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
 const html = read('index.html');
-const app = read('app.js');
+const app = read('app-v38.js');
 const sw = read('service-worker.js');
 const workflow = read('.github/workflows/deploy-pages.yml');
 const manifest = JSON.parse(read('manifest.webmanifest'));
@@ -34,7 +34,7 @@ const checks = [
   ['service worker allowlists static assets', sw.includes('const STATIC_FILES=new Set(') && sw.includes('if(!isStaticAsset(requestUrl))return;')],
   ['service worker does not cache arbitrary same-origin GETs', sw.includes('Never cache same-origin API, auth, form') && !/caches\.open\(CACHE\).*cache\.put\(request,copy\).*\n\s*\}\)\)\);/.test(sw)],
   ['service worker cache version is upgraded', serviceWorkerCacheVersion > 34],
-  ['complaint history and delete handlers use collection selectors', appSource.includes("$$('[data-admin-complaint-detail]').forEach") && appSource.includes("$$('[data-complaint-delete]').forEach") && !/(^|[^$])\$\('\[data-admin-complaint-detail\]'\)\.forEach/.test(appSource) && !/(^|[^$])\$\('\[data-complaint-delete\]'\)\.forEach/.test(appSource)],
+  ['complaint history and delete handlers use direct DOM collections', appSource.includes("Array.from(document.querySelectorAll('[data-admin-complaint-detail]')).forEach") && appSource.includes("Array.from(document.querySelectorAll('[data-complaint-delete]')).forEach")],
   ['admin navigation hides every inactive operation', adminFallback.includes('panel.hidden = !active') && !adminFallback.includes('alwaysVisible')],
   ['admin fallback tab and panel handlers use collection selectors', adminFallback.includes("Array.from(admin.querySelectorAll('[data-admin-tab]')).forEach") && adminFallback.includes("Array.from(admin.querySelectorAll('[data-admin-panel]')).forEach")],
   ['admin forms and saved records have separate views', adminFallback.includes('data-operation-view="create"') && adminFallback.includes('data-operation-view="manage"')],
