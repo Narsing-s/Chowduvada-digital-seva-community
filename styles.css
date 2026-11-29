@@ -275,3 +275,35 @@ body.admin-portal-open{overflow:hidden}
 .village-data-sources span{font-size:9px;letter-spacing:.1em;color:#7b8876;font-weight:800}
 .village-data-sources a{font-size:10px;color:#315d3e;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:650px){.village-data-block{padding:16px;margin:22px 0}.village-data-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.village-data-grid article{padding:14px 10px;border-bottom:1px solid #dfe6d8}.village-data-grid article:nth-child(2){border-right:0}.village-data-grid article:nth-child(3){padding-left:0;border-bottom:0}.village-data-grid article:nth-child(4){border-bottom:0}.village-data-details{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}.village-data-heading{flex-direction:column}.village-data-sources{gap:9px}}
+
+/* Admin-managed Village Life content */
+.village-data-grid article{display:flex;flex-direction:column;gap:7px;min-width:0}
+.village-data-grid article b{overflow-wrap:anywhere}
+.village-data-grid article>span{font-size:10px;line-height:1.55;color:#748174}
+.village-data-grid article a,.village-life-card a{font-size:10px;font-weight:700;color:#547448;margin-top:4px}
+.village-history-tag{font-size:8px!important;letter-spacing:.08em;text-transform:uppercase;color:#8a6b39!important;background:#f7efdf;border-radius:20px;padding:5px 8px;width:max-content}
+.village-life-public{display:grid;gap:25px;margin-top:28px}
+.village-life-group{padding-top:20px;border-top:1px solid #d9e2d3}
+.village-life-group-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;color:var(--green);font-size:13px;font-weight:800}
+.village-life-group-head small{font-size:9px;color:#89948a}
+.village-life-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.village-life-card{display:flex;gap:14px;align-items:flex-start;padding:16px;background:#f9faf5;border:1px solid #e0e7d9;border-radius:9px;min-width:0}
+.village-life-card img{width:112px;height:92px;object-fit:cover;border-radius:7px;flex-shrink:0}
+.village-life-card h3{font-size:14px;color:var(--green);margin:0 0 7px}
+.village-life-card p{font-size:11px;line-height:1.7;color:#69766c;margin:0 0 8px;white-space:pre-wrap}
+.village-life-card small{display:block;font-size:9px;color:#879187;margin-top:6px}
+.village-admin-heading p,.village-admin-list-head span{font-size:11px;line-height:1.7;color:#7b877c}
+.village-life-editor{padding:18px 0 24px;border-bottom:1px solid #e1e7dc}
+.village-life-editor label{font-size:10px;font-weight:700;color:#647164}
+.village-life-editor-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.village-admin-list-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:24px 0 12px}
+.village-admin-list-head h4{margin:0;color:var(--green);font-size:13px}
+.village-admin-list{display:grid;gap:0}
+.village-admin-item{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:15px 0;border-bottom:1px solid #e6eae2}
+.village-admin-item>div:first-child{min-width:0}
+.village-admin-item small{font-size:9px;color:#829080}
+.village-admin-item h4{font-size:13px;color:var(--green);margin:5px 0}
+.village-admin-item p{font-size:10px;color:#7b877c;margin:0;line-height:1.6}
+.village-admin-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0}
+.village-admin-actions button{border:1px solid #dce4d5;background:#f8faf5;color:#456342;padding:7px 10px;border-radius:18px;font-size:9px;font-weight:700}
+@media(max-width:800px){.village-life-cards{grid-template-columns:1fr}.village-life-card img{width:90px;height:82px}.village-admin-item{align-items:flex-start;flex-direction:column}.village-admin-actions{justify-content:flex-start}.village-life-editor .form-row{grid-template-columns:1fr}}
