@@ -15,7 +15,7 @@ const villagePlusMigration = read('supabase/migrations/20261129162834_village_pl
 const noticeMigration = read('supabase/migrations/20261129163609_notify_residents_of_published_village_content.sql');
 const privacy = read('privacy.html');
 const terms = read('terms.html');
-const serviceWorkerCacheVersion = Number(sw.match(/const CACHE='chowduvada-shell-v(\\d+)'/)?.[1] || 0);
+const serviceWorkerCacheVersion = Number(sw.match(/const CACHE='chowduvada-shell-v(\d+)'/)?.[1] || 0);
 
 const checks = [
   ['dashboard anchor unique', (html.match(/id="dashboard"/g) || []).length === 1],
