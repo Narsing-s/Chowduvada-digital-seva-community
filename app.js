@@ -141,7 +141,7 @@ async function loadPublicContent() {
     supabase.from('village_events').select('*').eq('published', true).order('starts_at',{ascending:true}),
     supabase.from('public_services').select('*').eq('published', true).order('service_name'),
     supabase.from('emergency_contacts').select('*').eq('published', true).order('display_order'),
-    supabase.from('village_life_content').select('*').eq('published', true).order('display_order').order('updated_at',{ascending:false})
+    supabase.from('village_life_content').select('id,section,title,title_te,description,description_te,data_label,data_value,location,image_url,source_url,is_historical,published,display_order,updated_at').eq('published', true).order('display_order').order('updated_at',{ascending:false})
   ]);
   renderProjects(projects.data || []);
   renderNotices(notices.data || []);
@@ -183,7 +183,7 @@ function renderVillageLife(rows) {
         const title=currentLanguage()==='te'?(item.title_te||item.title):item.title;
         const description=currentLanguage()==='te'?(item.description_te||item.description):(item.description||item.description_te);
         const imageUrl=safeExternalUrl(item.image_url),source=safeExternalUrl(item.source_url);
-        return '<article class="village-life-card">'+(imageUrl?'<img loading="lazy" src="'+esc(imageUrl)+'" alt="'+esc(title)+'">':'')+'<div><h3>'+esc(title)+'</h3>'+(description?'<p>'+esc(description)+'</p>':'')+(item.location?'<small>⌖ '+esc(item.location)+'</small>':'')+(source?'<a href="'+esc(source)+'" target="_blank" rel="noopener">Reference ↗</a>':'')+'</div></article>';
+        return '<article class="village-life-card">'+(imageUrl?'<img loading="lazy" src="'+esc(imageUrl)+'" alt="'+esc(title)+'">':'')+'<div><h3>'+esc(title)+'</h3>'+(description?'<p>'+esc(description)+'</p>':'')+(item.location?'<small>⌖ '+esc(item.location)+'</small>':'')+(source?'<a href="'+esc(source)+'" target="_blank" rel="noopener">Reference ↗</a>':'')+'<small>Updated '+esc(fmtDate(item.updated_at))+'</small></div></article>';
       }).join('')+'</div></section>';
     }).join('');
   }
