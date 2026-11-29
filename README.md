@@ -50,7 +50,9 @@ Assign `president` to the formally authorised village president and `village_adm
 
 ## Resident account controls and email delivery
 
-- Signed-in residents can open **Delete my account** from the account section on mobile or desktop. The flow asks for the current password and the exact word `DELETE` before proceeding.
+- Signed-in residents can open the **Profile** hub from the top bar on mobile or desktop. Separate panels let them edit personal details, change their password, or permanently delete their account.
+- Password changes require the current password and a matching new password. **Forgot password?** requests a Supabase Auth recovery email; the recovery link opens the secure new-password form on the portal.
+- Account deletion asks for the current password and the exact word `DELETE` before proceeding.
 - Deletion runs through the authenticated `delete-account` Supabase Edge Function (JWT required). It removes the user's private complaint-evidence files, their complaints and complaint attachments/updates, suggestions, profile, own administrator assignment, and Auth account. The action is permanent.
 - Account deletion displays an in-app success confirmation. No third-party email service, API key or email-sending secret is used by the deletion function. A separate deletion-completion email is not sent.
 - The sign-in form includes **Email me a secure sign-in link** (passwordless email login) and **Resend email confirmation** for users who need a fresh sign-up verification message.
