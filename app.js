@@ -79,6 +79,7 @@ function updateAuthUI() {
   $('#authForms')?.classList.toggle('hidden', signedIn && !isPasswordRecovery);
   $('#accountControls')?.classList.toggle('hidden', !signedIn);
   $('#profileOpenBtn')?.classList.toggle('hidden', !signedIn);
+  $('#adminOpenBtn')?.classList.toggle('hidden', !signedIn || !isAdmin);
   $('#profileEmail').textContent = currentUser?.email || '';
   if (signedIn) { const form=$('#profileEditForm'); if(form && !form.dataset.loaded){form.elements.display_name.value=currentUser.user_metadata?.display_name||currentUser.user_metadata?.full_name||currentUser.email?.split('@')[0]||'';form.elements.phone.value=currentUser.user_metadata?.phone||'';} }
   $('#signOutBtn')?.classList.toggle('hidden', !signedIn);
@@ -404,6 +405,17 @@ function bindAuthForms() {
     $$('[data-auth-tab]').forEach(t=>t.classList.toggle('active',t===tab));
     $('#signInForm').classList.toggle('hidden',signup);
     $('#signUpForm').classList.toggle('hidden',!signup);
+  }));
+  $('#adminOpenBtn')?.addEventListener('click',()=>{
+    if(!isAdmin)return;
+    $('#admin')?.classList.remove('hidden');
+    document.querySelector('[data-admin-tab="complaints"]')?.click();
+    $('#admin')?.scrollIntoView({behavior:'smooth',block:'start'});
+  });
+  $('[data-admin-tab]').forEach(button=>button.addEventListener('click',()=>{
+    const target=button.dataset.adminTab;
+    $('[data-admin-tab]').forEach(tab=>tab.classList.toggle('active',tab===button));
+    $('[data-admin-panel]').forEach(panel=>panel.classList.toggle('hidden',panel.dataset.adminPanel!==target));
   }));
   $('#profileOpenBtn')?.addEventListener('click',()=>{ $('#profileModal')?.classList.remove('hidden'); $('#profileEditPanel')?.classList.remove('hidden'); $$('[data-profile-panel]').forEach(b=>b.classList.toggle('active',b.dataset.profilePanel==='profileEditPanel')); });
   $('#profileCloseBtn')?.addEventListener('click',()=>$('#profileModal')?.classList.add('hidden'));
