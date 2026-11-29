@@ -147,4 +147,4 @@ The additive hardening and regression work is tracked in [docs/SAFE_VILLAGE_PLUS
 
 The Village Plus upgrade adds resident notification preferences for complaint-status updates, event registration for signed-in residents, administrator-reviewed local service/business listings, and published project milestone timelines. These capabilities use separate additive tables with row-level security. Directory entries are private until administrator verification and publication; a submitter must explicitly consent to public display before submitting. Event registrations are scoped to the signed-in resident and administrators. Project milestones are visible only when both the milestone and its parent project are published.
 
-The new frontend assets are `village-plus.js` and `village-plus.css`. The service worker cache is v31 and includes these assets. The Pages deployment workflow now syntax-checks and copies the new module and stylesheet.
+The new frontend assets are `village-plus.js` and `village-plus.css`. The service worker cache is v32 and includes these assets. The Pages deployment workflow now syntax-checks and copies the new module and stylesheet.
