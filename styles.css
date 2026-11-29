@@ -430,3 +430,14 @@ body.admin-session{overflow:hidden!important}body.admin-session .topline,body.ad
 #admin.admin-section .admin-grid>[data-admin-panel]:not([hidden]){display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;min-height:240px!important;position:relative!important}
 #admin.admin-section .admin-grid>[data-admin-panel][hidden]{display:none!important}
 @media(max-width:800px){#admin.admin-section .admin-workspace{grid-template-columns:1fr!important}}
+
+
+/* Resident navigation: each community destination is its own screen. */
+body.portal-panel-mode:not(.auth-required) main#home>section{display:none!important}
+body.portal-panel-mode:not(.auth-required) main#home>section.portal-active{display:block!important;min-height:calc(100vh - 112px)}
+body.portal-panel-mode:not(.auth-required) footer{display:none!important}
+.desktop-nav a.active,.mobile-nav a.active{color:var(--green2);font-weight:800;position:relative}
+.desktop-nav a.active:after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:3px;border-radius:4px;background:var(--lime)}
+.mobile-nav a.active{background:#edf3e7;border-radius:12px}
+body.portal-panel-mode:not(.auth-required) main#home>section.portal-active>.section-head,
+body.portal-panel-mode:not(.auth-required) main#home>section.portal-active>.dashboard-heading{scroll-margin-top:90px}
