@@ -311,3 +311,54 @@ body.admin-portal-open{overflow:hidden}
 /* Admin-only sign-in mode: resident-facing content is not rendered in admin workspace. */
 body.admin-session{overflow:hidden!important}body.admin-session .topline,body.admin-session .header,body.admin-session footer,body.admin-session main#home>section:not(#admin){display:none!important}body.admin-session main#home{display:block!important;min-height:100vh!important}body.admin-session #admin{display:block!important}body.admin-session #admin.admin-section{position:fixed!important;inset:0!important;z-index:9999!important;overflow:auto!important}
 .admin-email-tools{margin-top:28px;padding:20px 0;border-top:1px solid #dfe5d9;border-bottom:1px solid #dfe5d9;max-width:900px}.admin-email-tools h4{margin:0 0 6px;color:#244b35;font-size:16px}.admin-email-tools p{font-size:11px;line-height:1.7;color:#738071}.admin-email-actions{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0 4px}.admin-email-tools .form-feedback{min-height:20px;margin-top:10px}@media(max-width:800px){.admin-email-tools{padding:16px 0}.admin-email-actions{display:grid;grid-template-columns:1fr}.admin-email-actions button{width:100%;min-height:42px}}
+
+/* Admin record management: aligned forms, readable registers and touch-friendly actions. */
+.admin-editor-form{max-width:900px!important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;margin:0 0 26px;padding:0 0 26px!important;border-bottom:1px solid #dfe5d9}
+.admin-editor-form>.admin-panel-heading,.admin-editor-form>textarea,.admin-editor-form>label,.admin-editor-form>.form-row,.admin-editor-form>.form-feedback,.admin-editor-form>.primary-btn{grid-column:1/-1}
+.admin-editor-form>.form-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.admin-editor-form>input,.admin-editor-form>select,.admin-editor-form>textarea,.admin-editor-form label>input,.admin-editor-form label>select,.admin-editor-form label>textarea{width:100%;min-width:0;border:1px solid #dce4d8;border-radius:7px;padding:12px 13px;background:#fff;color:#26382d;font:12px 'DM Sans','Noto Sans Telugu',sans-serif}
+.admin-editor-form label{display:grid;gap:7px;color:#5f6f61;font-size:10px;font-weight:700}
+.admin-editor-form label.check-label{display:flex;align-items:center;gap:9px}
+.admin-editor-form label.check-label input{width:auto}
+.admin-editor-form .primary-btn{border:0;cursor:pointer;justify-self:start;min-width:190px}
+.admin-record-section{margin-top:26px}
+.admin-list-heading,.admin-panel-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:14px}
+.admin-list-heading{margin:0 0 12px;padding-bottom:12px;border-bottom:1px solid #dfe5d9}
+.admin-list-heading h4{margin:0;color:#294b35;font-size:15px}
+.admin-list-heading span{color:#849084;font-size:10px}
+.admin-record-list{display:grid;gap:0;min-width:0}
+.admin-record{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px;padding:17px 0;border-bottom:1px solid #e0e6dc;min-width:0}
+.admin-record-main{min-width:0}
+.admin-record-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap;color:#849084;font-size:9px}
+.admin-record h4{margin:7px 0 5px;color:#254a34;font-size:14px;overflow-wrap:anywhere}
+.admin-record p{margin:0 0 7px;color:#69766c;font-size:11px;line-height:1.65;overflow-wrap:anywhere}
+.admin-record small{color:#929b90;font-size:9px}
+.admin-publish-state{padding:5px 8px;border-radius:20px;font-size:9px;font-weight:700}
+.admin-publish-state.is-published{background:#e8f2e5;color:#3c7148}
+.admin-publish-state.is-draft{background:#f4efe3;color:#8b6b35}
+.admin-record-actions{display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.admin-record-actions button,.admin-project-record button{border:1px solid #d9e2d5;background:#f8faf6;color:#385c40;border-radius:7px;padding:8px 11px;font:700 10px 'DM Sans','Noto Sans Telugu',sans-serif;cursor:pointer;min-height:34px}
+.admin-record-actions .danger-action{color:#9a453d;border-color:#ead7d3;background:#fff9f8}
+.admin-project-record{grid-template-columns:minmax(0,1fr);padding:16px 0}
+.admin-project-record h4{margin:0 0 10px}
+.admin-project-record select,.admin-project-record input[type=date]{border:1px solid #dce4d8;border-radius:6px;padding:9px;background:white;color:#334638;font:11px 'DM Sans','Noto Sans Telugu',sans-serif;min-width:0}
+.admin-project-record label{display:grid;gap:5px;color:#788477;font-size:9px}
+.admin-project-record .project-edit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.admin-project-record .check-label{display:flex;align-items:center;gap:8px;font-size:10px}
+.admin-project-record .form-feedback{grid-column:1/-1}
+.admin-operation-panel>.admin-panel-heading{display:block}
+.admin-grid .complaint-item{padding:17px 0}
+.admin-grid .admin-complaint-actions{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) auto;gap:9px;align-items:start;margin-top:12px;max-width:none}
+.admin-grid .admin-complaint-actions textarea,.admin-grid .admin-complaint-actions select{width:100%;min-width:0;border:1px solid #dce4d8;border-radius:7px;padding:10px;background:#fff;font:11px 'DM Sans','Noto Sans Telugu',sans-serif}
+.admin-grid .admin-complaint-actions button{min-height:38px}
+.admin-grid .admin-complaint-actions .form-feedback{grid-column:1/-1}
+@media(max-width:800px){
+ .admin-editor-form{grid-template-columns:minmax(0,1fr);gap:12px}
+ .admin-editor-form>.form-row{grid-template-columns:minmax(0,1fr)}
+ .admin-record{grid-template-columns:minmax(0,1fr);gap:12px}
+ .admin-record-actions{justify-content:flex-start}
+ .admin-record-actions button{flex:1 1 auto;min-height:40px}
+ .admin-project-record .project-edit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin-grid .admin-complaint-actions{grid-template-columns:minmax(0,1fr)}
+ .admin-grid .admin-complaint-actions .form-feedback{grid-column:auto}
+}
