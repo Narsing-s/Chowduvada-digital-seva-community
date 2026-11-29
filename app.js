@@ -1048,19 +1048,8 @@ function addLiveContainers() {
   }
 }
 function bindVillagePlusTools(){
-  const search=$('#globalSearch'),clear=$('#clearGlobalSearch'),status=$('#globalSearchFeedback');
-  const searchable=()=>$$('#servicesList > *, #emergencyList > *, #developmentList > *, .notice-live-list > *, .event-live-list > *, #villageLifePublic > *, #villageProfileStats > *');
-  const runSearch=()=>{
-    const term=(search?.value||'').trim().toLocaleLowerCase();
-    let shown=0;
-    searchable().forEach(item=>{const match=!term||item.textContent.toLocaleLowerCase().includes(term);item.hidden=!match;if(match&&term)shown++;});
-    if(status)status.textContent=term?(shown+' matching items found in published village information.'): 'Search published village information and services.';
-  };
-  search?.addEventListener('input',runSearch);clear?.addEventListener('click',()=>{if(search)search.value='';runSearch();search?.focus();});
   ['adminComplaintStatusFilter','adminComplaintPriorityFilter','adminComplaintWardFilter','adminComplaintCategoryFilter','adminComplaintSearch'].forEach(id=>$('#'+id)?.addEventListener('input',renderAdminComplaints));
   $('#adminComplaintExportBtn')?.addEventListener('click',exportAdminComplaintsCsv);
-  const observerTarget=$('#home');
-  if(observerTarget&&'MutationObserver' in window){let searchTimer;new MutationObserver(()=>{window.clearTimeout(searchTimer);searchTimer=window.setTimeout(runSearch,120);}).observe(observerTarget,{childList:true,subtree:true});}
   const voice=$('#complaintVoiceBtn'),voiceStatus=$('#voiceInputStatus'),description=$('#complaintForm textarea[name="description"]');
   voice?.addEventListener('click',()=>{
     const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
