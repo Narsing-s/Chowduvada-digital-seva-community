@@ -9,6 +9,7 @@ const workflow = read('.github/workflows/deploy-pages.yml');
 const manifest = JSON.parse(read('manifest.webmanifest'));
 const advanced = read('advanced.js');
 const villagePlus = read('village-plus.js');
+const adminFallback = read('admin-workspace-fallback.js');
 const villagePlusMigration = read('supabase/migrations/20261129162834_village_plus_additive_features.sql');
 const noticeMigration = read('supabase/migrations/20261129163609_notify_residents_of_published_village_content.sql');
 const privacy = read('privacy.html');
@@ -30,7 +31,10 @@ const checks = [
   ['PWA uses standalone display', manifest.display === 'standalone'],
   ['service worker allowlists static assets', sw.includes('const STATIC_FILES=new Set(') && sw.includes('if(!isStaticAsset(requestUrl))return;')],
   ['service worker does not cache arbitrary same-origin GETs', sw.includes('Never cache same-origin API, auth, form') && !/caches\.open\(CACHE\).*cache\.put\(request,copy\).*\n\s*\}\)\)\);/.test(sw)],
-  ['service worker cache version is upgraded', /chowduvada-shell-v33/.test(sw)],
+  ['service worker cache version is upgraded', /chowduvada-shell-v34/.test(sw)],
+  ['admin navigation hides every inactive operation', adminFallback.includes('panel.hidden = !active') && !adminFallback.includes('alwaysVisible')],
+  ['admin forms and saved records have separate views', adminFallback.includes('data-operation-view="create"') && adminFallback.includes('data-operation-view="manage"')],
+  ['admin fallback is loaded and included in Pages output', html.includes('admin-workspace-fallback.js') && sw.includes('./admin-workspace-fallback.js') && workflow.includes('admin-workspace-fallback.js')],
   ['privacy deletion statement matches actual no-email flow', privacy.includes('does not send a separate deletion-completion email') && !privacy.includes('A deletion confirmation email is sent')],
   ['privacy page explains static-only offline shell', privacy.includes('static application shell')],
   ['terms warn portal is not emergency response service', terms.includes('not an emergency response service')],

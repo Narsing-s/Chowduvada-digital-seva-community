@@ -31,16 +31,18 @@ jobs:
           node --input-type=module --check < advanced.js
           node --input-type=module --check < village-plus.js
           node --check service-worker.js
+          node --check admin-workspace-fallback.js
           node --check scripts/validate-static-site.mjs
           node scripts/validate-static-site.mjs
       - name: Prepare static site
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp index.html styles.css app.js advanced.js advanced.css complaint-upgrade.css village-plus.js village-plus.css privacy.html terms.html manifest.webmanifest service-worker.js icon.svg dist/
+          cp index.html styles.css app.js advanced.js advanced.css complaint-upgrade.css village-plus.js village-plus.css admin-workspace-fallback.js privacy.html terms.html manifest.webmanifest service-worker.js icon.svg dist/
           test -s dist/index.html
           test -s dist/village-plus.js
           test -s dist/village-plus.css
+          test -s dist/admin-workspace-fallback.js
           test -s dist/service-worker.js
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
