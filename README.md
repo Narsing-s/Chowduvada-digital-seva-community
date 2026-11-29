@@ -48,6 +48,16 @@ do update set admin_role = excluded.admin_role;
 
 Assign `president` to the formally authorised village president and `village_admin` to the formally authorised Panchayat secretary (or their formally designated administrator). Both roles can access the private complaint review queue under the existing administrator permissions. Do not assign either role until the person's identity and authority are verified. The `moderator` role is available for an additional formally authorised reviewer.
 
+## Resident account controls and email delivery
+
+- Signed-in residents can open **Delete my account** from the account section on mobile or desktop. The flow asks for the current password and the exact word `DELETE` before proceeding.
+- Deletion runs through the authenticated `delete-account` Supabase Edge Function (JWT required). It removes the user's private complaint-evidence files, their complaints and complaint attachments/updates, suggestions, profile, own administrator assignment, and Auth account. The action is permanent.
+- The function sends a deletion-completion email when the following Supabase Edge Function secrets are configured: `RESEND_API_KEY` and `ACCOUNT_EMAIL_FROM`. Add them in Supabase Dashboard → Edge Functions → Secrets. The sender address must be verified with Resend. Until then, the account can be deleted, but the email confirmation will not be delivered.
+- The sign-in form includes **Resend email confirmation** for users who need a fresh sign-up verification message.
+- To make sign-up confirmation emails mandatory, open Supabase Dashboard → Authentication → Providers → Email and enable **Confirm email**. The application already requests the live GitHub Pages redirect URL for confirmation links.
+- For reliable delivery to all residents, configure a production custom SMTP provider under Supabase Dashboard → Authentication → SMTP Settings and use a verified sender. Supabase's built-in email sender is restricted to pre-authorised team addresses and is rate-limited, so it is not suitable for village-wide production use.
+- Configure the confirmation email template under Authentication → Email Templates. It must include `{{ .ConfirmationURL }}` and a clear **Confirm your email** link. Do not share SMTP passwords or API keys in chat or commit them to GitHub.
+
 ## Important privacy and trust rules
 
 - Residents can read only their own complaints, attachments, and complaint updates.
