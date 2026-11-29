@@ -191,3 +191,14 @@ body.auth-required .header-actions { margin-left:auto; }
  .admin-tab{flex:0 0 auto;width:auto;min-height:39px;padding:9px 11px;white-space:nowrap}
  .admin-tab span{font-size:10px}
 }
+
+
+/* Header alignment: evenly distribute navigation and action controls. */
+.header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:clamp(12px,2vw,28px);}
+.brand{min-width:0;flex-shrink:0}
+.desktop-nav{min-width:0;display:flex;justify-content:space-evenly;align-items:center;gap:clamp(8px,1.15vw,18px);white-space:nowrap;font-size:clamp(10px,.85vw,12px)}
+.header-actions{min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:clamp(6px,.8vw,11px);white-space:nowrap}
+.header-actions>*{flex:0 0 auto}
+@media(min-width:801px) and (max-width:1080px){.header{padding-left:18px;padding-right:18px;column-gap:10px}.brand b{font-size:11px}.brand small{font-size:7px}.desktop-nav{gap:7px;font-size:10px}.header-actions{gap:6px}.admin-open-btn,.profile-open-btn{padding:8px 9px;font-size:10px}.lang-toggle{padding:8px 9px}.join-btn{padding:10px 11px;font-size:10px}}
+@media(max-width:800px){.header{display:flex;justify-content:space-between;gap:10px}.header-actions{margin-left:auto;gap:7px}.admin-open-btn,.profile-open-btn{padding:8px 9px}.admin-open-btn span{display:inline}.lang-toggle{padding:8px 10px}}
+@media(max-width:390px){.header{padding-left:11px;padding-right:11px;gap:6px}.brand{gap:7px}.brand-mark{width:34px;height:34px}.brand b{font-size:10px}.brand small{font-size:7px}.header-actions{gap:5px}.admin-open-btn,.profile-open-btn{padding:7px 8px;font-size:9px}.lang-toggle{padding:7px 8px;font-size:10px}}
