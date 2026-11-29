@@ -354,6 +354,13 @@ function bindAuthForms() {
     $('#signInForm').classList.toggle('hidden',signup);
     $('#signUpForm').classList.toggle('hidden',!signup);
   }));
+  $('#emailSignInBtn')?.addEventListener('click',async()=>{
+    const email=$('#signInForm').elements.email.value.trim();
+    if(!email) return feedback('#signInFeedback','Enter your registered email address first.',true);
+    feedback('#signInFeedback','Sending a secure sign-in link…');
+    const {error}=await supabase.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:'https://narsing-s.github.io/Chowduvada-digital-seva-community/'}});
+    feedback('#signInFeedback',error?error.message:'If this email belongs to a registered account, a secure sign-in link has been sent. Check your inbox.',Boolean(error));
+  });
   $('#resendConfirmationBtn')?.addEventListener('click',async()=>{
     const email=$('#signInForm').elements.email.value.trim();
     if(!email) return feedback('#signInFeedback','Enter your email address first.',true);
