@@ -22,7 +22,7 @@ function authEmailError(error) {
 let authEmailCooldownUntil = 0;
 function setAuthEmailCooldown(button) {
   authEmailCooldownUntil = Date.now() + 60000;
-  const buttons = [$('#emailSignInBtn'), $('#resendConfirmationBtn'), $('#forgotPasswordBtn')].filter(Boolean);
+  const buttons = [$('#emailSignInBtn'), $('#resendConfirmationBtn'), $('#forgotPasswordBtn'), $('#adminAuthEmailTestBtn')].filter(Boolean);
   buttons.forEach(item => { item.disabled = true; });
   if (button) button.textContent = 'Please wait 60 seconds';
   window.setTimeout(() => {
@@ -30,6 +30,7 @@ function setAuthEmailCooldown(button) {
     if ($('#emailSignInBtn')) $('#emailSignInBtn').textContent = 'Email me a secure sign-in link';
     if ($('#resendConfirmationBtn')) $('#resendConfirmationBtn').textContent = 'Resend email confirmation';
     if ($('#forgotPasswordBtn')) $('#forgotPasswordBtn').textContent = 'Forgot password?';
+    if ($('#adminAuthEmailTestBtn')) $('#adminAuthEmailTestBtn').textContent = 'Test sign-in email';
   }, 60000);
 }
 function checkAuthEmailCooldown() {
@@ -629,7 +630,8 @@ function bindAuthForms() {
   });
   $('#adminAuthEmailTestBtn')?.addEventListener('click',async()=>{
     if(!currentUser?.email || !isAdmin) return feedback('#adminEmailTestFeedback','Administrator access required.',true);
-    if(checkAuthEmailCooldown()) return;
+    const remaining=Math.ceil((authEmailCooldownUntil-Date.now())/1000);
+    if(remaining>0) return feedback('#adminEmailTestFeedback','Please wait '+remaining+' seconds before testing another Auth email.',true);
     const button=$('#adminAuthEmailTestBtn');button.disabled=true;
     feedback('#adminEmailTestFeedback','Requesting a Supabase Auth sign-in email for '+currentUser.email+'…');
     const {error}=await supabase.auth.signInWithOtp({email:currentUser.email,options:{shouldCreateUser:false,emailRedirectTo:authRedirectTo()}});
