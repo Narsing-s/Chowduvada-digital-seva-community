@@ -7,7 +7,7 @@ const setFeedback=(id,message,error=false)=>{const el=$(id);if(el){el.textConten
 const safeUrl=value=>{try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)?u.href:null}catch{return null}};
 async function getSessionUser(){const {data}=await db.auth.getUser();user=data?.user||null;const {data:admin}=user?await db.rpc('is_village_admin'): {data:false};isAdmin=admin===true;}
 async function loadPreferences(){
- const root=$('#residentNotifications');if(!root||!user)return;
+ const root=$('#villagePlusPreferences');if(!root||!user)return;
  const {data,error}=await db.from('notification_preferences').select('*').eq('user_id',user.id).maybeSingle();
  if(error)return;
  const p=data||{complaint_updates:true,community_notices:true,event_announcements:true};
@@ -18,7 +18,7 @@ async function loadPreferences(){
  ['event_announcements',txt('New event announcements','కొత్త కార్యక్రమాల ప్రకటనలు')]
  ].map(([key,label])=>'<label><input type="checkbox" data-pref="'+key+'" '+(p[key]?'checked':'')+'> '+esc(label)+'</label>').join('')+'</div><small id="villagePlusPreferencesFeedback" role="status"></small>';
  const old=root.querySelector('.village-plus-preferences');if(old)old.remove();root.appendChild(box);
- box.addEventListener('change',async e=>{const input=e.target.closest('[data-pref]');if(!input)return;const values={user_id:user.id,complaint_updates:p.complaint_updates,community_notices:p.community_notices,event_announcements:p.event_announcements,[input.dataset.pref]:input.checked};const {error}=await db.from('notification_preferences').upsert(values,{onConflict:'user_id'});$('#villagePlusPreferencesFeedback').textContent=error?txt('Could not save preference. Try again.','ప్రాధాన్యతను సేవ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.'):txt('Saved.','సేవ్ అయింది.');if(error)input.checked=!input.checked;});
+ box.addEventListener('change',async e=>{const input=e.target.closest('[data-pref]');if(!input)return;const values={user_id:user.id};box.querySelectorAll('[data-pref]').forEach(control=>{values[control.dataset.pref]=control.checked;});const {error}=await db.from('notification_preferences').upsert(values,{onConflict:'user_id'});$('#villagePlusPreferencesFeedback').textContent=error?txt('Could not save preference. Try again.','ప్రాధాన్యతను సేవ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.'):txt('Saved.','సేవ్ అయింది.');if(error)input.checked=!input.checked;});
 }
 async function loadEvents(){
  const root=$('#villagePlusEventRegistration');if(!root)return;
