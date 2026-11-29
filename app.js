@@ -373,17 +373,26 @@ async function loadAdminAudit() {
   root.innerHTML=data.map(row=>'<article class="admin-record"><div class="admin-record-main"><div class="admin-record-meta"><span>'+esc(row.action)+'</span><span>'+esc(row.table_name)+'</span></div><h4>'+esc(row.record_id||'Record')+'</h4><p>Changed fields: '+esc((row.changed_fields||[]).join(', ')||'—')+'</p><div class="admin-audit-meta"><span>Admin ID: '+esc(row.actor_id||'Unknown')+'</span><span>'+esc(fmtDate(row.created_at))+'</span></div></div></article>').join('');
 }
 async function loadAdminMetrics() {
-  const [all,open,resolved,projects]=await Promise.all([
+  const cutoff=new Date(Date.now()-7*86400000).toISOString();
+  const [all,open,resolved,projects,urgent,overdue,ratings]=await Promise.all([
     supabase.from('complaints').select('id',{count:'exact',head:true}),
     supabase.from('complaints').select('id',{count:'exact',head:true}).in('status',['submitted','under_review','in_progress','waiting_for_resident']),
     supabase.from('complaints').select('id',{count:'exact',head:true}).eq('status','resolved'),
-    supabase.from('development_projects').select('id',{count:'exact',head:true})
+    supabase.from('development_projects').select('id',{count:'exact',head:true}),
+    supabase.from('complaints').select('id',{count:'exact',head:true}).eq('priority','urgent').not('status','in','(resolved,closed,rejected)'),
+    supabase.from('complaints').select('id',{count:'exact',head:true}).lt('submitted_at',cutoff).not('status','in','(resolved,closed,rejected)'),
+    supabase.from('complaint_feedback').select('rating').limit(1000)
   ]);
+  const ratingRows=ratings.data||[];
+  const average=ratingRows.length?(ratingRows.reduce((sum,row)=>sum+Number(row.rating||0),0)/ratingRows.length).toFixed(1)+'/5':'—';
   const values=[
     [currentLanguage()==='te'?'మొత్తం ఫిర్యాదులు':'Total complaints',all.count??'—'],
     [currentLanguage()==='te'?'పరిష్కారం కావాల్సినవి':'Open complaints',open.count??'—'],
     [currentLanguage()==='te'?'పరిష్కరించినవి':'Resolved',resolved.count??'—'],
-    [currentLanguage()==='te'?'అభివృద్ధి పనులు':'Projects',projects.count??'—']
+    [currentLanguage()==='te'?'అభివృద్ధి పనులు':'Projects',projects.count??'—'],
+    ['Urgent open cases',urgent.count??'—'],
+    ['Pending over 7 days',overdue.count??'—'],
+    ['Resident resolution rating',average]
   ];
   $('#adminMetrics').innerHTML=values.map(([label,value])=>'<div class="metric-card"><span>'+esc(label)+'</span><b>'+esc(value)+'</b></div>').join('');
 }
