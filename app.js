@@ -552,16 +552,16 @@ function bindAuthForms() {
     document.body.classList.remove('admin-portal-open','admin-session');
     window.scrollTo({top:0,behavior:'smooth'});
   });
-  $('[data-admin-tab]').forEach(button=>button.addEventListener('click',async()=>{
+  $$('[data-admin-tab]').forEach(button=>button.addEventListener('click',async()=>{
     const target=button.dataset.adminTab;
-    $('[data-admin-tab]').forEach(tab=>{
+    $$('[data-admin-tab]').forEach(tab=>{
       const active=tab===button;
       tab.classList.toggle('active',active);
       tab.setAttribute('aria-selected',String(active));
     });
     // Panels use the HTML hidden attribute as well as the .hidden utility class.
     // Toggle both; changing only the class leaves the original hidden attribute in force.
-    $('[data-admin-panel]').forEach(panel=>{
+    $$('[data-admin-panel]').forEach(panel=>{
       const active=panel.dataset.adminPanel===target;
       panel.hidden=!active;
       panel.classList.toggle('hidden',!active);
