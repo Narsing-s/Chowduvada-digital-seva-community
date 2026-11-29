@@ -369,3 +369,19 @@ body.admin-session{overflow:hidden!important}body.admin-session .topline,body.ad
 .admin-project-record>.project-edit-grid,.admin-project-record>.check-label,.admin-project-record>.admin-record-actions,.admin-project-record>.form-feedback{grid-column:1/-1}
 .admin-project-record>.check-label{display:flex;align-items:center;gap:8px;color:#68766a;font-size:10px}
 .admin-project-record>.check-label input{width:auto}
+
+/* Village Plus: unified search, dictation and accessible audit timeline. */
+.global-search-wrap{max-width:1180px;margin:14px auto 0;padding:0 24px}
+.global-search-wrap>label{display:flex;gap:9px;align-items:center;color:#647568;font-size:11px;font-weight:700;margin-bottom:7px}
+.global-search-control{display:flex;align-items:center;border:1px solid #dce5d9;border-radius:10px;background:#fff;overflow:hidden}
+.global-search-control input{flex:1;min-width:0;border:0!important;outline:0;padding:13px 15px;background:transparent;color:#294b35;font:13px 'DM Sans','Noto Sans Telugu',sans-serif}
+.global-search-control button{width:44px;height:44px;border:0;background:transparent;color:#718171;font-size:22px}
+#globalSearchFeedback{min-height:16px;margin:5px 0 0;color:#718171;font-size:10px}
+.voice-input-btn{align-self:flex-start;border:1px solid #d7e2d4;background:#f7faf5;color:#365b3e;border-radius:7px;padding:9px 12px;font:700 11px 'DM Sans','Noto Sans Telugu',sans-serif;cursor:pointer}
+.voice-input-btn:disabled{opacity:.55}
+.complaint-escalation{display:inline-flex;padding:4px 8px;border-radius:20px;background:#fff1e7;color:#9b552b;font-size:9px;font-weight:800}
+.feedback-rating{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid #e5ebe2}
+.feedback-rating select,.feedback-rating textarea{border:1px solid #dce4d8;border-radius:7px;padding:9px;font:11px 'DM Sans','Noto Sans Telugu',sans-serif}
+.feedback-rating button{border:0;border-radius:7px;padding:9px 12px;background:#315c3d;color:white;font-weight:700;font-size:10px}
+.admin-audit-meta{display:flex;gap:8px;flex-wrap:wrap;color:#788678;font-size:10px}
+@media(max-width:700px){.global-search-wrap{padding:0 16px}.global-search-control input{font-size:12px}.voice-input-btn{width:100%;min-height:40px}}
