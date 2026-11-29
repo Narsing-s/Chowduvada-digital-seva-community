@@ -467,7 +467,7 @@ async function loadAdminComplaints() {
 function exportAdminComplaintsCsv(){
   if(!isAdmin)return;
   const rows=adminComplaintRows.map(c=>[c.tracking_code,c.ward_number,categoryName(c.category),c.subject,c.status,c.priority||'normal',c.village_area,c.submitted_at]);
-  const quote=value=>{let text=String(value??'');if(/^[=+\\-@\\t\\r]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';};
+  const quote=value=>{let text=String(value??'');if(/^[=+\-@\t\r]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';};
   const csv=[['Tracking ID','Ward','Category','Subject','Status','Priority','Area','Submitted at'],...rows].map(row=>row.map(quote).join(',')).join('\\r\\n');
   const blob=new Blob(['\\uFEFF',csv],{type:'text/csv;charset=utf-8;'});
   const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='chowduvada-complaints-'+new Date().toISOString().slice(0,10)+'.csv';link.click();URL.revokeObjectURL(url);
