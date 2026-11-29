@@ -5,6 +5,38 @@ const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_91BZjqYNCdnkk4HE0JFvGw_oLwd2Cc_
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
+const authRedirectTo = () => {
+  const origin = window.location.origin;
+  if (origin === 'http://localhost:3000' || origin === 'http://127.0.0.1:3000') return window.location.href.split(/[?#]/)[0];
+  return 'https://narsing-s.github.io/Chowduvada-digital-seva-community/';
+};
+function authEmailError(error) {
+  const code = error?.code || '';
+  const message = String(error?.message || '');
+  if (code === 'over_email_send_rate_limit' || /email rate limit|only request this after/i.test(message)) return 'Email sending is temporarily rate-limited. Please wait at least 60 seconds before trying again. Repeated retries will extend the delay.';
+  if (code === 'email_address_not_authorized') return 'Supabase test email service only sends to authorised team addresses. Configure custom SMTP in Supabase to email all village residents.';
+  return message || 'Email request failed. Please try again later.';
+}
+let authEmailCooldownUntil = 0;
+function setAuthEmailCooldown(button) {
+  authEmailCooldownUntil = Date.now() + 60000;
+  const buttons = [$('#emailSignInBtn'), $('#resendConfirmationBtn'), $('#forgotPasswordBtn')].filter(Boolean);
+  buttons.forEach(item => { item.disabled = true; });
+  if (button) button.textContent = 'Please wait 60 seconds';
+  window.setTimeout(() => {
+    buttons.forEach(item => { item.disabled = false; });
+    if ($('#emailSignInBtn')) $('#emailSignInBtn').textContent = 'Email me a secure sign-in link';
+    if ($('#resendConfirmationBtn')) $('#resendConfirmationBtn').textContent = 'Resend email confirmation';
+    if ($('#forgotPasswordBtn')) $('#forgotPasswordBtn').textContent = 'Forgot password?';
+  }, 60000);
+}
+function checkAuthEmailCooldown() {
+  const remaining = Math.ceil((authEmailCooldownUntil - Date.now()) / 1000);
+  if (remaining <= 0) return false;
+  feedback('#signInFeedback', 'Please wait ' + remaining + ' seconds before requesting another email.', true);
+  return true;
+}
+
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -87,6 +119,12 @@ async function refreshAuth(user) {
   }
   updateAuthUI();
   if (currentUser) {
+    if (currentUser.email_confirmed_at) {
+      supabase.functions.invoke('send-welcome-email').then(({data,error}) => {
+        if (error) console.info('Welcome email is pending email-service setup.');
+        else if (data?.reason === 'smtp_not_configured') console.info('Welcome email is pending SMTP configuration.');
+      }).catch(error => console.info('Welcome email could not be requested:', error));
+    }
     await loadMyComplaints();
     await loadSuggestions();
     if (isAdmin) { await loadAdminComplaints(); await loadAdminSuggestions(); await loadAdminProjects(); await loadAdminMetrics(); }
@@ -402,7 +440,7 @@ function bindAuthForms() {
     const email=$('#signInForm').elements.email.value.trim();
     if(!email)return feedback('#signInFeedback','Enter your registered email address first.',true);
     feedback('#signInFeedback','Requesting a password reset link…');
-    const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:'https://narsing-s.github.io/Chowduvada-digital-seva-community/'});
+    const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:authRedirectTo()});
     feedback('#signInFeedback',error?error.message:'If an account exists for this email, a password reset link has been requested. Check your inbox.',Boolean(error));
   });
   $('#recoveryPasswordForm')?.addEventListener('submit',async event=>{
@@ -418,15 +456,21 @@ function bindAuthForms() {
     const email=$('#signInForm').elements.email.value.trim();
     if(!email) return feedback('#signInFeedback','Enter your registered email address first.',true);
     feedback('#signInFeedback','Sending a secure sign-in link…');
-    const {error}=await supabase.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:'https://narsing-s.github.io/Chowduvada-digital-seva-community/'}});
-    feedback('#signInFeedback',error?error.message:'If this email belongs to a registered account, a secure sign-in link has been sent. Check your inbox.',Boolean(error));
+    if(checkAuthEmailCooldown()) return;
+    const button=$('#emailSignInBtn');button.disabled=true;
+    const {error}=await supabase.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:authRedirectTo()}});
+    if(error){button.disabled=false;feedback('#signInFeedback',authEmailError(error),true);}
+    else {setAuthEmailCooldown(button);feedback('#signInFeedback','Sign-in link requested. Check your inbox and spam folder. Open it on this same device/browser.');}
   });
   $('#resendConfirmationBtn')?.addEventListener('click',async()=>{
     const email=$('#signInForm').elements.email.value.trim();
     if(!email) return feedback('#signInFeedback','Enter your email address first.',true);
     feedback('#signInFeedback','Sending a fresh confirmation email…');
-    const {error}=await supabase.auth.resend({type:'signup',email,options:{emailRedirectTo:'https://narsing-s.github.io/Chowduvada-digital-seva-community/'}});
-    feedback('#signInFeedback',error?error.message:'If this address has an unconfirmed account, a new confirmation email has been requested.',Boolean(error));
+    if(checkAuthEmailCooldown()) return;
+    const button=$('#resendConfirmationBtn');button.disabled=true;
+    const {error}=await supabase.auth.resend({type:'signup',email,options:{emailRedirectTo:authRedirectTo()}});
+    if(error){button.disabled=false;feedback('#signInFeedback',authEmailError(error),true);}
+    else {setAuthEmailCooldown(button);feedback('#signInFeedback','Confirmation email requested. Check your inbox and spam folder. Wait 60 seconds before requesting another email.');}
   });
   $('#deleteAccountForm')?.addEventListener('submit',async event=>{
     event.preventDefault();
@@ -460,10 +504,11 @@ function bindAuthForms() {
   $('#signUpForm').addEventListener('submit',async event=>{
     event.preventDefault();const v=Object.fromEntries(new FormData(event.currentTarget).entries());
     feedback('#signUpFeedback','Creating your account…');
-    const {data,error}=await supabase.auth.signUp({email:v.email,password:v.password,options:{emailRedirectTo:'https://narsing-s.github.io/Chowduvada-digital-seva-community/',data:{display_name:v.display_name.trim(),phone:v.phone.trim()||null}}});
-    if(error)return feedback('#signUpFeedback',error.message,true);
-    if(data.session && data.user){await ensureProfile(data.user,{display_name:v.display_name,phone:v.phone});await refreshAuth(data.user);feedback('#signUpFeedback','Account created successfully.');}
-    else feedback('#signUpFeedback','Account created. Please check your email to confirm your address, then sign in.');
+    const {data,error}=await supabase.auth.signUp({email:v.email,password:v.password,options:{emailRedirectTo:authRedirectTo(),data:{display_name:v.display_name.trim(),phone:v.phone.trim()||null}}});
+    if(error)return feedback('#signUpFeedback',authEmailError(error),true);
+    if(data.user && Array.isArray(data.user.identities) && data.user.identities.length===0) return feedback('#signUpFeedback','An account already exists for this email. Please sign in or use Resend email confirmation instead of creating another account.',true);
+    if(data.session && data.user){await ensureProfile(data.user,{display_name:v.display_name,phone:v.phone});await refreshAuth(data.user);feedback('#signUpFeedback','Account created and email confirmed. Welcome to Chowduvada Digital Community.');}
+    else feedback('#signUpFeedback','Account created. We have requested an email confirmation. Open the confirmation link on this same device/browser, then sign in. If no email arrives, wait 60 seconds before using Resend confirmation.');
   });
   $('#signOutBtn').addEventListener('click',async()=>{
     const {error}=await supabase.auth.signOut();
