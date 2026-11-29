@@ -1,4 +1,4 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.86.0';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.86.0?bundle';
 
 const SUPABASE_URL = 'https://etivjvxogrobkludmlie.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_91BZjqYNCdnkk4HE0JFvGw_oLwd2Cc_';
