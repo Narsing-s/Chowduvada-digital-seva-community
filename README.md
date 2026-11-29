@@ -136,3 +136,8 @@ After the site is live, set the Supabase Auth **Site URL** and allowed redirect 
 ### Supabase security follow-up
 - Security Advisor reports leaked-password protection is disabled. Enable it in Supabase Dashboard → Authentication → Security and Protection → Leaked password protection.
 - `email_delivery_log` has RLS enabled with no browser policies. It remains inaccessible to browser roles intentionally; do not add a public read policy.
+
+
+## Safe Village Plus advancement
+
+The additive hardening and regression work is tracked in [docs/SAFE_VILLAGE_PLUS_ROADMAP.md](docs/SAFE_VILLAGE_PLUS_ROADMAP.md). This branch does not replace the current portal or alter resident/admin permissions. It tightens offline caching so only the static application shell is cached, corrects the account-deletion privacy wording, and adds a CI quality workflow that checks JavaScript syntax and key privacy/PWA regressions on pull requests. New database-backed capabilities are gated on a schema/RLS review and resident-versus-admin tests; no unreviewed production SQL or fake village data is introduced.
