@@ -15,6 +15,7 @@ const villagePlusMigration = read('supabase/migrations/20261129162834_village_pl
 const noticeMigration = read('supabase/migrations/20261129163609_notify_residents_of_published_village_content.sql');
 const privacy = read('privacy.html');
 const terms = read('terms.html');
+const serviceWorkerCacheVersion = Number(sw.match(/const CACHE='chowduvada-shell-v(\\d+)'/)?.[1] || 0);
 
 const checks = [
   ['dashboard anchor unique', (html.match(/id="dashboard"/g) || []).length === 1],
@@ -32,7 +33,7 @@ const checks = [
   ['PWA uses standalone display', manifest.display === 'standalone'],
   ['service worker allowlists static assets', sw.includes('const STATIC_FILES=new Set(') && sw.includes('if(!isStaticAsset(requestUrl))return;')],
   ['service worker does not cache arbitrary same-origin GETs', sw.includes('Never cache same-origin API, auth, form') && !/caches\.open\(CACHE\).*cache\.put\(request,copy\).*\n\s*\}\)\)\);/.test(sw)],
-  ['service worker cache version is upgraded', /chowduvada-shell-v34/.test(sw)],
+  ['service worker cache version is upgraded', serviceWorkerCacheVersion > 34],
   ['complaint history and delete handlers use collection selectors', appSource.includes("$$('[data-admin-complaint-detail]').forEach") && appSource.includes("$$('[data-complaint-delete]').forEach") && !/(^|[^$])\$\('\[data-admin-complaint-detail\]'\)\.forEach/.test(appSource) && !/(^|[^$])\$\('\[data-complaint-delete\]'\)\.forEach/.test(appSource)],
   ['admin navigation hides every inactive operation', adminFallback.includes('panel.hidden = !active') && !adminFallback.includes('alwaysVisible')],
   ['admin forms and saved records have separate views', adminFallback.includes('data-operation-view="create"') && adminFallback.includes('data-operation-view="manage"')],
