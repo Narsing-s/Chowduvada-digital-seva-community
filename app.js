@@ -127,6 +127,13 @@ function openAdminPortal(){
   $('#admin')?.classList.remove('hidden');
   document.body.classList.add('admin-portal-open','admin-session');
   document.querySelector('[data-admin-tab="overview"]')?.click();
+  // Load all core management registers immediately; do not require a tab click.
+  Promise.allSettled([
+    loadAdminContent('public_services'),
+    loadAdminContent('village_events'),
+    loadAdminContent('emergency_contacts'),
+    loadAdminVillageLife()
+  ]);
   window.scrollTo({top:0,behavior:'instant'});
   return true;
 }
