@@ -52,10 +52,10 @@ Assign `president` to the formally authorised village president and `village_adm
 
 - Signed-in residents can open **Delete my account** from the account section on mobile or desktop. The flow asks for the current password and the exact word `DELETE` before proceeding.
 - Deletion runs through the authenticated `delete-account` Supabase Edge Function (JWT required). It removes the user's private complaint-evidence files, their complaints and complaint attachments/updates, suggestions, profile, own administrator assignment, and Auth account. The action is permanent.
-- The function sends a deletion-completion email when the following Supabase Edge Function secrets are configured: `RESEND_API_KEY` and `ACCOUNT_EMAIL_FROM`. Add them in Supabase Dashboard → Edge Functions → Secrets. The sender address must be verified with Resend. Until then, the account can be deleted, but the email confirmation will not be delivered.
+- Account deletion displays an in-app success confirmation. No third-party email service, API key or email-sending secret is used by the deletion function. A separate deletion-completion email is not sent.
 - The sign-in form includes **Email me a secure sign-in link** (passwordless email login) and **Resend email confirmation** for users who need a fresh sign-up verification message.
 - To make sign-up confirmation emails mandatory, open Supabase Dashboard → Authentication → Providers → Email and enable **Confirm email**. The application already requests the live GitHub Pages redirect URL for confirmation links.
-- For reliable delivery to all residents, configure a production custom SMTP provider under Supabase Dashboard → Authentication → SMTP Settings and use a verified sender. Supabase's built-in email sender is restricted to pre-authorised team addresses and is rate-limited, so it is not suitable for village-wide production use.
+- Supabase Auth confirmation and passwordless sign-in emails use Supabase's configured Auth email service. Supabase's built-in sender is restricted to pre-authorised team addresses and is rate-limited; broad resident sign-up therefore requires an administrator to configure a suitable SMTP sender in Supabase Auth settings. This is separate from the account-deletion function, which sends no email.
 - Configure the confirmation email template under Authentication → Email Templates. It must include `{{ .ConfirmationURL }}` and a clear **Confirm your email** link. Do not share SMTP passwords or API keys in chat or commit them to GitHub.
 
 ## Important privacy and trust rules
@@ -80,7 +80,7 @@ Open `index.html` in a modern browser or serve the repository with any static we
 - Confirm official emergency contacts and public service information with the relevant departments before publishing.
 - Add a verified community contact channel and privacy-policy contact details.
 - Configure a custom domain and hosting. A Vercel project creation attempt previously returned a permission error; no live production URL is claimed here.
-- Confirm Supabase Auth email settings and configure custom SMTP if the default email delivery limits are not sufficient.
+- Confirm Supabase Auth email settings. If residents outside the authorised team must receive confirmation emails, arrange an approved SMTP sender in Supabase Auth settings. No third-party API key is used by the account-deletion function.
 - Test the full flow on Android mobile browsers and a desktop browser.
 
 ## Existing service pause
