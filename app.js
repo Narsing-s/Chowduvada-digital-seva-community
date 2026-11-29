@@ -652,7 +652,18 @@ function bindAuthForms() {
     const button=$('#adminAuthEmailTestBtn');button.disabled=true;
     feedback('#adminEmailTestFeedback','Requesting a Supabase Auth sign-in email for '+currentUser.email+'…');
     const {error}=await supabase.auth.signInWithOtp({email:currentUser.email,options:{shouldCreateUser:false,emailRedirectTo:authRedirectTo()}});
-    if(error){button.disabled=false;feedback('#adminEmailTestFeedback','Auth email test failed: '+authEmailError(error),true);}
+    if(error){
+      const rateLimited = error.code === 'over_email_send_rate_limit' || /email rate limit|only request this after|too many requests/i.test(error.message || '');
+      if(rateLimited){
+        // Lock every Auth-email action after a provider rate-limit response.
+        // This prevents repeated taps from extending the provider cooldown.
+        setAuthEmailCooldown(button);
+        feedback('#adminEmailTestFeedback','Supabase Auth has temporarily throttled email requests. All Auth email buttons are now paused for 60 seconds to prevent repeated requests. Keep this page open and retry once after the cooldown; if it persists, review Authentication → Rate Limits and SMTP configuration.',true);
+      } else {
+        button.disabled=false;
+        feedback('#adminEmailTestFeedback','Auth email test failed: '+authEmailError(error),true);
+      }
+    }
     else{setAuthEmailCooldown(button);feedback('#adminEmailTestFeedback','Supabase accepted the sign-in email request. This confirms request acceptance, not inbox delivery. Check inbox/spam and verify Auth SMTP settings.');}
   });
   $('#resendConfirmationBtn')?.addEventListener('click',async()=>{
