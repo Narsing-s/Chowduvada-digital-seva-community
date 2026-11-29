@@ -249,3 +249,29 @@ body.admin-portal-open{overflow:hidden}
  .metric-card b{font-size:26px}
  .admin-panel-heading h3{font-size:21px}
 }
+
+
+/* Chowduvada village profile within Village Life. */
+.village-data-block{margin:30px 0 34px;padding:clamp(18px,3vw,30px);background:#f4f6ef;border:1px solid #e0e7d9;border-radius:12px}
+.village-data-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin-bottom:20px}
+.village-data-heading h3{font-size:clamp(22px,2.6vw,30px);margin:7px 0;color:#244b35}
+.village-data-heading p{margin:0;color:#748071;font-size:12px}
+.village-data-tag{flex:0 0 auto;border:1px solid #d5dfce;border-radius:20px;padding:7px 10px;color:#54704d;font-size:9px;font-weight:800;letter-spacing:.08em}
+.village-data-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #dfe6d8;border-bottom:1px solid #dfe6d8}
+.village-data-grid article{padding:18px 16px;border-right:1px solid #dfe6d8;display:flex;flex-direction:column;gap:6px;min-width:0}
+.village-data-grid article:first-child{padding-left:0}
+.village-data-grid article:last-child{border-right:0}
+.village-data-grid small,.village-data-details small{font-size:9px;letter-spacing:.1em;font-weight:800;color:#7d8977}
+.village-data-grid b{font-size:clamp(22px,2.8vw,32px);line-height:1.1;color:#254b35;font-weight:700}
+.village-data-grid b i{font-size:13px;font-style:normal}
+.village-data-grid article>span{font-size:10px;color:#879182}
+.village-data-details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 22px;padding:20px 0}
+.village-data-details>div{display:flex;align-items:center;gap:11px;min-width:0}
+.village-data-details>div>span{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;background:#e7eee1;color:#426446;border-radius:50%}
+.village-data-details p{display:flex;flex-direction:column;gap:3px;margin:0;min-width:0}
+.village-data-details b{font-size:12px;color:#314c36;overflow-wrap:anywhere}
+.village-data-note{border-left:3px solid #a8bc99;padding:9px 12px;margin:0;background:#edf2e8;color:#65735f;font-size:10px;line-height:1.65}
+.village-data-sources{display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin-top:14px}
+.village-data-sources span{font-size:9px;letter-spacing:.1em;color:#7b8876;font-weight:800}
+.village-data-sources a{font-size:10px;color:#315d3e;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:650px){.village-data-block{padding:16px;margin:22px 0}.village-data-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.village-data-grid article{padding:14px 10px;border-bottom:1px solid #dfe6d8}.village-data-grid article:nth-child(2){border-right:0}.village-data-grid article:nth-child(3){padding-left:0;border-bottom:0}.village-data-grid article:nth-child(4){border-bottom:0}.village-data-details{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}.village-data-heading{flex-direction:column}.village-data-sources{gap:9px}}
