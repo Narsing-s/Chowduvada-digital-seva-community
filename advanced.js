@@ -1,5 +1,5 @@
-import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.86.0?bundle';
-const db=createClient('https://etivjvxogrobkludmlie.supabase.co','sb_publishable_91BZjqYNCdnkk4HE0JFvGw_oLwd2Cc_',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const db=window.ChowduvadaSupabase;
+if(!db) throw new Error('The main portal Supabase client is not available.');
 const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const te=()=>document.documentElement.lang==='te',t=(a,b)=>te()?b:a,key='chowduvada-dashboard-cache-v1';
 const cache=()=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}};
@@ -28,7 +28,7 @@ async function refresh(){
  const [p,s,n,e,v]=await Promise.all([
  db.from('development_projects').select('id,status,category,budget_amount,updated_at').eq('published',true).order('updated_at',{ascending:false}).limit(500),
  db.from('public_services').select('id',{count:'exact',head:true}).eq('published',true),
- db.from('public_notices').select('id',{count:'exact',head:true}).eq('published',true).or('starts_at.is.null,starts_at.lte.'+now).or('expires_at.is.null,expires_at.gte.'+now),
+ db.from('public_notices').select('id',{count:'exact',head:true}).eq('published',true).or('and(starts_at.is.null,expires_at.is.null),and(starts_at.is.null,expires_at.gte.'+now+'),and(starts_at.lte.'+now+',expires_at.is.null),and(starts_at.lte.'+now+',expires_at.gte.'+now+')'),
  db.from('village_events').select('id',{count:'exact',head:true}).eq('published',true).gte('starts_at',now),
  db.from('village_life_content').select('id',{count:'exact',head:true}).eq('published',true)]);
  if([p,s,n,e,v].some(x=>x.error)){const old=cache();if(old)render(old,true);else $('#villageDashboardStatus').textContent=t('Live public figures are temporarily unavailable. Please try again.','ప్రజా వివరాలు తాత్కాలికంగా అందుబాటులో లేవు. మళ్లీ ప్రయత్నించండి.')}
@@ -54,7 +54,9 @@ async function adminReport(){
 }
 async function start(){
  $('#villageDashboardRefresh')?.addEventListener('click',refresh);$('#adminVillageReportBtn')?.addEventListener('click',adminReport);await refresh();
- try{const r=await db.rpc('is_village_admin');if(!r.error&&r.data===true)$('#adminVillageReportBtn')?.removeAttribute('hidden')}catch{}
+ const setReportAccess=allowed=>{const button=$('#adminVillageReportBtn');if(button)button.hidden=allowed!==true};
+ window.addEventListener('chowduvada:auth-state',event=>setReportAccess(event.detail?.isAdmin===true));
+ try{const r=await db.rpc('is_village_admin');setReportAccess(!r.error&&r.data===true)}catch{setReportAccess(false)}
  window.addEventListener('languagechange',()=>{const d=cache();if(d)render(d);const b=$('#villageDashboardRefresh');if(b)b.textContent=t('Refresh dashboard','డాష్‌బోర్డ్‌ను నవీకరించండి')});
 }
 start().catch(e=>{console.error('Smart Village dashboard:',e);const s=$('#villageDashboardStatus');if(s)s.textContent=t('Dashboard is temporarily unavailable.','డాష్‌బోర్డ్ తాత్కాలికంగా అందుబాటులో లేదు.')});
