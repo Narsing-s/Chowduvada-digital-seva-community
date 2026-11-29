@@ -121,3 +121,17 @@ After the site is live, set the Supabase Auth **Site URL** and allowed redirect 
 - The seven-day complaint attention flag is an internal queue aid, not an official Panchayat resolution deadline.
 - Emergency contact numbers, scheme eligibility, project budgets and completion claims must be verified and entered by an authorised administrator. No placeholder contacts or fabricated progress are seeded.
 - The audit log stores metadata about administrative changes, not copies of sensitive record values.
+
+
+## Smart Village upgrade — Phase 1
+- Bilingual live dashboard for published development works, completed/active works, verified services, current notices, upcoming events, village stories and published project budgets.
+- Counts use published records only. No population estimates or fabricated village statistics are seeded.
+- Admin-only aggregate operations CSV for complaint status/priority, project status/budget and resident ratings. It excludes resident names, phone numbers, descriptions, IDs and attachments.
+- Complaint administrators can assign a department while updating priority and status.
+- Dashboard caches only public aggregate information for offline viewing.
+- Four additive indexes improve notification and Village Life foreign-key lookups; existing data and RLS policies are unchanged.
+- GitHub Pages validates both JavaScript modules and static-site/PWA assets before deployment.
+
+### Supabase security follow-up
+- Security Advisor reports leaked-password protection is disabled. Enable it in Supabase Dashboard → Authentication → Security and Protection → Leaked password protection.
+- `email_delivery_log` has RLS enabled with no browser policies. It remains inaccessible to browser roles intentionally; do not add a public read policy.
