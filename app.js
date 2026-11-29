@@ -274,7 +274,12 @@ async function loadResidentNotifications(){
   if(!currentUser)return;
   const root=$('#residentNotifications');if(!root)return;
   const {data,error}=await supabase.from('resident_notifications').select('id,complaint_id,title,body,read_at,created_at').order('created_at',{ascending:false}).limit(20);
-  if(error){root.innerHTML='<div clasconst residentComplaintById=new Map();
+  if(error){root.innerHTML='<div class="empty-state">Notifications are temporarily unavailable.</div>';return;}
+  const rows=data||[],unread=rows.filter(row=>!row.read_at).length;
+  root.innerHTML='<div class="resident-notification-head"><b>Updates for you</b><span>'+unread+' unread</span></div>'+(rows.length?rows.map(row=>'<article class="resident-notification '+(row.read_at?'is-read':'is-unread')+'"><div><b>'+esc(row.title)+'</b><p>'+esc(row.body)+'</p><small>'+esc(fmtDate(row.created_at))+'</small></div>'+(!row.read_at?'<button type="button" data-notification-read="'+esc(row.id)+'">Mark read</button>':'<span class="read-label">Read</span>')+'</article>').join(''):'<div class="empty-state">No complaint updates yet. New administrator responses will appear here.</div>');
+  if(!root.dataset.bound){root.dataset.bound='true';root.addEventListener('click',async event=>{const button=event.target.closest('[data-notification-read]');if(!button)return;button.disabled=true;const {error:markError}=await supabase.from('resident_notifications').update({read_at:new Date().toISOString()}).eq('id',button.dataset.notificationRead);if(markError){button.disabled=false;return;}await loadResidentNotifications();});}
+}
+const residentComplaintById=new Map();
 function downloadComplaintReceipt(id) {
   const complaint=residentComplaintById.get(id);if(!complaint)return;
   const safe=esc,rows=[['Subject',complaint.subject],['Category',categoryName(complaint.category)],['Status',statusName(complaint.status)],['Ward',complaint.ward_number??'Not provided'],['Area',complaint.village_area||'Chowduvada'],['Submitted',fmtDate(complaint.submitted_at)],['Description',complaint.description]];
@@ -296,15 +301,6 @@ async function loadMyComplaints() {
   }).join('');
   $$('[data-view-complaint]').forEach(button=>button.addEventListener('click',()=>toggleTimeline(button.dataset.viewComplaint)));
   $$('[data-download-receipt]').forEach(button=>button.addEventListener('click',()=>downloadComplaintReceipt(button.dataset.downloadReceipt)));
-  $$('[data-complaint-feedback]').forEach(form=>form.addEventListener('submit',async event=>{
-    event.preventDefault();const values=Object.fromEntries(new FormData(form).entries());
-    const {error:saveError}=await supabase.from('complaint_feedback').insert({complaint_id:form.dataset.complaintFeedback,user_id:currentUser.id,rating:Number(values.rating),feedback:values.feedback.trim()||null});
-    if(saveError){const note=form.querySelector('.form-feedback');if(note){note.textContent=saveError.message;note.classList.add('error');}return;}
-    const note=form.querySelector('.form-feedback');if(note)note.textContent='Thank you for rating the resolution.';await loadMyComplaints();
-  }));
-}nt</option><option value="1">★ Poor</option></select></label><textarea name="feedback" maxlength="1000" placeholder="Optional feedback"></textarea><button type="submit">Send feedback</button><span class="form-feedback" role="status"></span></form>':rating?'<p class="muted">Your resolution rating: '+esc(rating)+'/5</p>':'')+'</article>';
-  }).join('');
-  $$('[data-view-complaint]').forEach(button=>button.addEventListener('click',()=>toggleTimeline(button.dataset.viewComplaint)));
   $$('[data-complaint-feedback]').forEach(form=>form.addEventListener('submit',async event=>{
     event.preventDefault();const values=Object.fromEntries(new FormData(form).entries());
     const {error:saveError}=await supabase.from('complaint_feedback').insert({complaint_id:form.dataset.complaintFeedback,user_id:currentUser.id,rating:Number(values.rating),feedback:values.feedback.trim()||null});
