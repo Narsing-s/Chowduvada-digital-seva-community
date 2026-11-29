@@ -276,8 +276,8 @@ async function loadMyComplaints() {
     const rating=rated.get(c.id);
     return '<article class="complaint-item"><div class="row-meta"><span class="data-meta">'+esc(c.tracking_code)+'</span><span class="complaint-status '+esc(c.status)+'">'+esc(statusName(c.status))+'</span></div><h4>'+esc(c.subject)+'</h4><p>'+esc(categoryName(c.category))+' · Ward '+esc(c.ward_number??'—')+' · '+esc(c.village_area||'Chowduvada')+'<br>'+esc(fmtDate(c.submitted_at))+'</p><button type="button" data-view-complaint="'+esc(c.id)+'">'+(currentLanguage()==='te'?'పురోగతి చూడండి':'View progress')+' →</button><div id="timeline-'+esc(c.id)+'" class="timeline hidden"></div>'+(canRate?'<form class="feedback-rating" data-complaint-feedback="'+esc(c.id)+'"><label>Rate resolution <select name="rating" required><option value="">Choose</option><option value="5">★★★★★ Excellent</option><option value="4">★★★★ Good</option><option value="3">★★★ Average</option><option value="2">★★ Needs improvement</option><option value="1">★ Poor</option></select></label><textarea name="feedback" maxlength="1000" placeholder="Optional feedback"></textarea><button type="submit">Send feedback</button></form>':rating?'<p class="muted">Your resolution rating: '+esc(rating)+'/5</p>':'')+'</article>';
   }).join('');
-  $('[data-view-complaint]').forEach(button=>button.addEventListener('click',()=>toggleTimeline(button.dataset.viewComplaint)));
-  $('[data-complaint-feedback]').forEach(form=>form.addEventListener('submit',async event=>{
+  $$('[data-view-complaint]').forEach(button=>button.addEventListener('click',()=>toggleTimeline(button.dataset.viewComplaint)));
+  $$('[data-complaint-feedback]').forEach(form=>form.addEventListener('submit',async event=>{
     event.preventDefault();const values=Object.fromEntries(new FormData(form).entries());
     const {error:saveError}=await supabase.from('complaint_feedback').insert({complaint_id:form.dataset.complaintFeedback,user_id:currentUser.id,rating:Number(values.rating),feedback:values.feedback.trim()||null});
     if(saveError){const note=form.querySelector('.form-feedback');if(note){note.textContent=saveError.message;note.classList.add('error');}return;}
@@ -874,7 +874,7 @@ function addLiveContainers() {
 }
 function bindVillagePlusTools(){
   const search=$('#globalSearch'),clear=$('#clearGlobalSearch'),status=$('#globalSearchFeedback');
-  const searchable=()=>$('#servicesList > *, #emergencyList > *, #developmentList > *, .notice-live-list > *, .event-live-list > *, #villageLifePublic > *, #villageProfileStats > *');
+  const searchable=()=>$$('#servicesList > *, #emergencyList > *, #developmentList > *, .notice-live-list > *, .event-live-list > *, #villageLifePublic > *, #villageProfileStats > *');
   const runSearch=()=>{
     const term=(search?.value||'').trim().toLocaleLowerCase();
     let shown=0;
