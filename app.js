@@ -82,7 +82,7 @@ async function refreshAuth(user) {
   if (currentUser) {
     await loadMyComplaints();
     await loadSuggestions();
-    if (isAdmin) await loadAdminComplaints();
+    if (isAdmin) { await loadAdminComplaints(); await loadAdminSuggestions(); }
   }
 }
 async function loadPublicContent() {
@@ -189,6 +189,7 @@ async function submitComplaint(event) {
       if(attachError) evidenceMessage=' Complaint saved, but attachment record could not be added.';
     }
   }
+  await supabase.from('complaint_updates').insert({complaint_id:complaint.id,actor_id:currentUser.id,status:'submitted',public_note:'Your complaint has been received and is waiting for review.'});
   feedback('#complaintFeedback','Complaint submitted. Your tracking ID is '+complaint.tracking_code+'.'+evidenceMessage);
   form.reset();
   button.disabled=false;
@@ -208,6 +209,19 @@ async function submitSuggestion(event) {
   const {error}=await supabase.from('community_suggestions').insert({user_id:currentUser.id,subject:values.subject.trim(),suggestion:values.suggestion.trim(),area:values.area.trim()||null});
   feedback('#suggestionFeedback',error?error.message:'Thank you. Your suggestion has been submitted.',Boolean(error));
   if(!error){event.currentTarget.reset();await loadSuggestions();}
+}
+async function loadAdminSuggestions() {
+  const {data,error}=await supabase.from('community_suggestions').select('id,subject,suggestion,area,status,admin_response,created_at').order('created_at',{ascending:true}).limit(100);
+  if(error)return showEmpty('#adminSuggestions',error.message);
+  if(!data?.length)return showEmpty('#adminSuggestions','No community suggestions have been submitted yet.');
+  $('#adminSuggestions').innerHTML=data.map(s=>'<article class="complaint-item"><div class="row-meta"><span class="data-meta">'+esc(fmtDate(s.created_at))+'</span><span class="complaint-status">'+esc(s.status)+'</span></div><h4>'+esc(s.subject)+'</h4><p>'+esc(s.suggestion)+'<br>'+esc(s.area||'Area not specified')+'</p><form class="admin-complaint-actions" data-suggestion-update="'+esc(s.id)+'"><select name="status"><option value="received">Received</option><option value="reviewing">Reviewing</option><option value="accepted">Accepted</option><option value="declined">Declined</option><option value="implemented">Implemented</option></select><textarea name="admin_response" rows="2" placeholder="Response for resident">'+esc(s.admin_response||'')+'</textarea><button type="submit">Save review</button><p class="form-feedback"></p></form></article>').join('');
+  $$('[data-suggestion-update]').forEach(form=>form.addEventListener('submit',async event=>{
+    event.preventDefault();const v=Object.fromEntries(new FormData(form).entries());
+    const {error:updateError}=await supabase.from('community_suggestions').update({status:v.status,admin_response:v.admin_response.trim()||null}).eq('id',form.dataset.suggestionUpdate);
+    const target=$('.form-feedback',form);
+    if(updateError){target.textContent=updateError.message;target.classList.add('error');}
+    else {target.textContent='Suggestion review saved.';await loadAdminSuggestions();await loadSuggestions();}
+  }));
 }
 async function loadAdminComplaints() {
   const {data,error}=await supabase.from('complaints').select('id,tracking_code,category,subject,description,village_area,contact_name,contact_phone,status,submitted_at').order('submitted_at',{ascending:true}).limit(100);
