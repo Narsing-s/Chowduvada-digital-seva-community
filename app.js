@@ -45,9 +45,11 @@ function updateAuthUI() {
   document.body.classList.toggle('auth-required', !signedIn);
   $('#authForms')?.classList.toggle('hidden', signedIn);
   $('#accountControls')?.classList.toggle('hidden', !signedIn);
+  $('#profileOpenBtn')?.classList.toggle('hidden', !signedIn);
+  $('#profileEmail').textContent = currentUser?.email || '';
+  if (signedIn) { const form=$('#profileEditForm'); if(form && !form.dataset.loaded){form.elements.display_name.value=currentUser.user_metadata?.display_name||currentUser.user_metadata?.full_name||currentUser.email?.split('@')[0]||'';form.elements.phone.value=currentUser.user_metadata?.phone||'';} }
   $('#signOutBtn')?.classList.toggle('hidden', !signedIn);
-  $('#deleteAccountBtn')?.classList.toggle('hidden', !signedIn);
-  $('#deleteAccountPanel')?.classList.add('hidden');
+  $('#profileModal')?.classList.add('hidden');
   $('#accountStatus').textContent = signedIn
     ? (currentUser.email || 'Signed in') + (isAdmin ? ' · Authorised village administrator' : ' · Resident account')
     : (currentLanguage()==='te' ? 'లాగిన్ కాలేదు' : 'Not signed in');
@@ -355,7 +357,54 @@ function bindAuthForms() {
     $('#signInForm').classList.toggle('hidden',signup);
     $('#signUpForm').classList.toggle('hidden',!signup);
   }));
-  $('#emailSignInBtn')?.addEventListener('click',async()=>{
+  $('#profileOpenBtn')?.addEventListener('click',()=>{ $('#profileModal')?.classList.remove('hidden'); $('#profileEditPanel')?.classList.remove('hidden'); $('[data-profile-panel]').forEach(b=>b.classList.toggle('active',b.dataset.profilePanel==='profileEditPanel')); });
+  $('#profileCloseBtn')?.addEventListener('click',()=>$('#profileModal')?.classList.add('hidden'));
+  $('#profileModal')?.addEventListener('click',event=>{if(event.target.id==='profileModal')$('#profileModal').classList.add('hidden');});
+  $('[data-profile-panel]').forEach(button=>button.addEventListener('click',()=>{
+    const target=button.dataset.profilePanel;
+    $('.profile-panel').forEach(panel=>panel.classList.toggle('hidden',panel.id!==target));
+    $('[data-profile-panel]').forEach(item=>item.classList.toggle('active',item===button));
+  }));
+  $('#profileEditForm')?.addEventListener('submit',async event=>{
+    event.preventDefault();const form=event.currentTarget;const values=Object.fromEntries(new FormData(form).entries());
+    const display_name=values.display_name.trim();const phone=values.phone.trim()||null;
+    if(!display_name)return feedback('#profileEditFeedback','Enter your name.',true);
+    feedback('#profileEditFeedback','Saving profile…');
+    const {error:authError}=await supabase.auth.updateUser({data:{display_name,phone}});
+    if(authError)return feedback('#profileEditFeedback',authError.message,true);
+    const {error:profileError}=await supabase.from('profiles').update({display_name,phone}).eq('id',currentUser.id);
+    if(profileError)return feedback('#profileEditFeedback','Auth profile saved, but profile details could not be synced: '+profileError.message,true);
+    currentUser.user_metadata={...(currentUser.user_metadata||{}),display_name,phone};
+    form.dataset.loaded='true';feedback('#profileEditFeedback','Profile updated successfully.');
+  });
+  $('#changePasswordForm')?.addEventListener('submit',async event=>{
+    event.preventDefault();const form=event.currentTarget;const values=Object.fromEntries(new FormData(form).entries());
+    if(values.new_password!==values.confirm_password)return feedback('#changePasswordFeedback','New passwords do not match.',true);
+    if(values.new_password.length<8)return feedback('#changePasswordFeedback','Use at least 8 characters.',true);
+    feedback('#changePasswordFeedback','Verifying current password…');
+    const {error:verifyError}=await supabase.auth.signInWithPassword({email:currentUser.email,password:values.current_password});
+    if(verifyError)return feedback('#changePasswordFeedback','Current password is incorrect: '+verifyError.message,true);
+    const {error}=await supabase.auth.updateUser({password:values.new_password});
+    if(error)return feedback('#changePasswordFeedback',error.message,true);
+    form.reset();feedback('#changePasswordFeedback','Password changed successfully.');
+  });
+  $('#forgotPasswordBtn')?.addEventListener('click',async()=>{
+    const email=$('#signInForm').elements.email.value.trim();
+    if(!email)return feedback('#signInFeedback','Enter your registered email address first.',true);
+    feedback('#signInFeedback','Requesting a password reset link…');
+    const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:'https://narsing-s.github.io/Chowduvada-digital-seva-community/'});
+    feedback('#signInFeedback',error?error.message:'If an account exists for this email, a password reset link has been requested. Check your inbox.',Boolean(error));
+  });
+  $('#recoveryPasswordForm')?.addEventListener('submit',async event=>{
+    event.preventDefault();const form=event.currentTarget;const values=Object.fromEntries(new FormData(form).entries());
+    if(values.password!==values.confirm_password)return feedback('#recoveryFeedback','Passwords do not match.',true);
+    const {error}=await supabase.auth.updateUser({password:values.password});
+    if(error)return feedback('#recoveryFeedback',error.message,true);
+    form.reset();form.classList.add('hidden');$('#signInForm')?.classList.remove('hidden');
+    feedback('#signInFeedback','Your password has been reset. You can now sign in.');
+    await supabase.auth.signOut({scope:'local'});
+  });
+    $('#emailSignInBtn')?.addEventListener('click',async()=>{
     const email=$('#signInForm').elements.email.value.trim();
     if(!email) return feedback('#signInFeedback','Enter your registered email address first.',true);
     feedback('#signInFeedback','Sending a secure sign-in link…');
@@ -369,8 +418,6 @@ function bindAuthForms() {
     const {error}=await supabase.auth.resend({type:'signup',email,options:{emailRedirectTo:'https://narsing-s.github.io/Chowduvada-digital-seva-community/'}});
     feedback('#signInFeedback',error?error.message:'If this address has an unconfirmed account, a new confirmation email has been requested.',Boolean(error));
   });
-  $('#deleteAccountBtn')?.addEventListener('click',()=>$('#deleteAccountPanel')?.classList.toggle('hidden'));
-  $('#cancelDeleteAccountBtn')?.addEventListener('click',()=>$('#deleteAccountPanel')?.classList.add('hidden'));
   $('#deleteAccountForm')?.addEventListener('submit',async event=>{
     event.preventDefault();
     if(!currentUser?.email) return feedback('#deleteAccountFeedback','Please sign in again.',true);
@@ -457,7 +504,8 @@ async function init() {
   const {data:{session:activeSession}}=await supabase.auth.getSession();
   await refreshAuth(activeSession?.user||null);
   await loadPublicContent();
-  supabase.auth.onAuthStateChange((_event,newSession)=>{
+  supabase.auth.onAuthStateChange((event,newSession)=>{
+    if(event==='PASSWORD_RECOVERY'){ $('#authForms')?.classList.remove('hidden'); $('#signInForm')?.classList.add('hidden'); $('#signUpForm')?.classList.add('hidden'); $('#recoveryPasswordForm')?.classList.remove('hidden'); }
     setTimeout(()=>refreshAuth(newSession?.user||null),0);
   });
 }
