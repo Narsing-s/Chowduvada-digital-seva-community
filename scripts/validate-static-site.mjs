@@ -36,6 +36,7 @@ const checks = [
   ['service worker cache version is upgraded', serviceWorkerCacheVersion > 34],
   ['complaint history and delete handlers use collection selectors', appSource.includes("$$('[data-admin-complaint-detail]').forEach") && appSource.includes("$$('[data-complaint-delete]').forEach") && !/(^|[^$])\$\('\[data-admin-complaint-detail\]'\)\.forEach/.test(appSource) && !/(^|[^$])\$\('\[data-complaint-delete\]'\)\.forEach/.test(appSource)],
   ['admin navigation hides every inactive operation', adminFallback.includes('panel.hidden = !active') && !adminFallback.includes('alwaysVisible')],
+  ['admin fallback tab and panel handlers use collection selectors', adminFallback.includes("$('[data-admin-tab]', admin).forEach") && adminFallback.includes("$('[data-admin-panel]', admin).forEach")],
   ['admin forms and saved records have separate views', adminFallback.includes('data-operation-view="create"') && adminFallback.includes('data-operation-view="manage"')],
   ['admin fallback is loaded and included in Pages output', html.includes('admin-workspace-fallback.js') && sw.includes('./admin-workspace-fallback.js') && workflow.includes('admin-workspace-fallback.js')],
   ['privacy deletion statement matches actual no-email flow', privacy.includes('does not send a separate deletion-completion email') && !privacy.includes('A deletion confirmation email is sent')],
