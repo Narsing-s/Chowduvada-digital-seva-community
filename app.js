@@ -360,13 +360,13 @@ function bindAuthForms() {
     $('#signInForm').classList.toggle('hidden',signup);
     $('#signUpForm').classList.toggle('hidden',!signup);
   }));
-  $('#profileOpenBtn')?.addEventListener('click',()=>{ $('#profileModal')?.classList.remove('hidden'); $('#profileEditPanel')?.classList.remove('hidden'); $('[data-profile-panel]').forEach(b=>b.classList.toggle('active',b.dataset.profilePanel==='profileEditPanel')); });
+  $('#profileOpenBtn')?.addEventListener('click',()=>{ $('#profileModal')?.classList.remove('hidden'); $('#profileEditPanel')?.classList.remove('hidden'); $$('[data-profile-panel]').forEach(b=>b.classList.toggle('active',b.dataset.profilePanel==='profileEditPanel')); });
   $('#profileCloseBtn')?.addEventListener('click',()=>$('#profileModal')?.classList.add('hidden'));
   $('#profileModal')?.addEventListener('click',event=>{if(event.target.id==='profileModal')$('#profileModal').classList.add('hidden');});
-  $('[data-profile-panel]').forEach(button=>button.addEventListener('click',()=>{
+  $$('[data-profile-panel]').forEach(button=>button.addEventListener('click',()=>{
     const target=button.dataset.profilePanel;
-    $('.profile-panel').forEach(panel=>panel.classList.toggle('hidden',panel.id!==target));
-    $('[data-profile-panel]').forEach(item=>item.classList.toggle('active',item===button));
+    $$('.profile-panel').forEach(panel=>panel.classList.toggle('hidden',panel.id!==target));
+    $$('[data-profile-panel]').forEach(item=>item.classList.toggle('active',item===button));
   }));
   $('#profileEditForm')?.addEventListener('submit',async event=>{
     event.preventDefault();const form=event.currentTarget;const values=Object.fromEntries(new FormData(form).entries());
