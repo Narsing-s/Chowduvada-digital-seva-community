@@ -104,8 +104,12 @@ function renderProjects(rows) {
   if (!rows.length) return showEmpty('#developmentList', currentLanguage()==='te'?'ఇంకా నిర్ధారించిన అభివృద్ధి పనులు ప్రచురించలేదు.':'No development projects have been published yet. Verified updates will appear here.');
   root.innerHTML = rows.map(item => {
     const status = item.status.replaceAll('_',' ');
-    const photos = [...(item.before_photos||[]),...(item.progress_photos||[]),...(item.after_photos||[])];
-    return '<article class="data-card"><div class="row-meta"><span class="data-meta">'+esc(categoryName(item.category))+'</span><span class="project-status '+esc(item.status)+'">'+esc(status)+'</span></div><h3>'+esc(item.title)+'</h3><p>'+esc(item.description)+'</p><div class="data-meta">'+esc(item.area||'Chowduvada')+' · '+esc(item.start_date?fmtDate(item.start_date):'')+(item.completed_date?' · '+esc(fmtDate(item.completed_date)):'')+'</div>'+(item.budget_amount?'<p><b>₹'+esc(Number(item.budget_amount).toLocaleString('en-IN'))+'</b> · '+esc(item.funding_source||'Funding details')+'</p>':'')+(photos.length?'<div class="project-photo-count">'+photos.length+' verified photo(s)</div>':'')+'</article>';
+    const photoGroup = (label, paths) => (paths||[]).map(path => {
+      const {data}=supabase.storage.from('village-gallery').getPublicUrl(path);
+      return '<figure class="project-photo"><img loading="lazy" src="'+esc(data.publicUrl)+'" alt="'+esc(label)+' for '+esc(item.title)+'"><figcaption>'+esc(label)+'</figcaption></figure>';
+    }).join('');
+    const photos = photoGroup('Before',item.before_photos)+photoGroup('Progress',item.progress_photos)+photoGroup('After',item.after_photos);
+    return '<article class="data-card"><div class="row-meta"><span class="data-meta">'+esc(categoryName(item.category))+'</span><span class="project-status '+esc(item.status)+'">'+esc(status)+'</span></div><h3>'+esc(item.title)+'</h3><p>'+esc(item.description)+'</p><div class="data-meta">'+esc(item.area||'Chowduvada')+' · '+esc(item.start_date?fmtDate(item.start_date):'')+(item.completed_date?' · '+esc(fmtDate(item.completed_date)):'')+'</div>'+(item.budget_amount?'<p><b>₹'+esc(Number(item.budget_amount).toLocaleString('en-IN'))+'</b> · '+esc(item.funding_source||'Funding details')+'</p>':'')+(photos?'<div class="project-photos">'+photos+'</div>':'')+'</article>';
   }).join('');
 }
 function renderNotices(rows) {
@@ -113,6 +117,7 @@ function renderNotices(rows) {
   const container = $('.notice-live-list', root);
   if (!container) return;
   if (!rows.length) return showEmpty('.notice-live-list','Verified announcements and public notices will appear here.');
+  $('.update-card',root)?.classList.add('hidden');
   container.innerHTML = rows.map(n=>'<article class="data-card"><div class="data-meta">'+esc(n.notice_type.toUpperCase())+' · '+esc(fmtDate(n.created_at))+'</div><h3>'+esc(n.title)+'</h3><p>'+esc(n.body)+'</p></article>').join('');
 }
 function renderEvents(rows) {
@@ -120,6 +125,7 @@ function renderEvents(rows) {
   const container = $('.event-live-list', root);
   if (!container) return;
   if (!rows.length) return showEmpty('.event-live-list','Confirmed community events will appear here.');
+  $('.event-empty',root)?.classList.add('hidden');
   container.innerHTML = rows.map(e=>'<article class="data-card"><div class="data-meta">'+esc(fmtDate(e.starts_at))+(e.venue?' · '+esc(e.venue):'')+'</div><h3>'+esc(e.title)+'</h3><p>'+esc(e.description||'')+'</p></article>').join('');
 }
 function renderServices(rows) {
@@ -225,14 +231,38 @@ async function adminSubmit(form,event,table,build,feedbackId) {
   if(!error){form.reset();await loadPublicContent();}
 }
 function bindAdminForms() {
-  $('#adminProjectForm')?.addEventListener('submit',event=>{
+  $('#adminProjectForm')?.addEventListener('submit',async event=>{
+    event.preventDefault();
     const form=event.currentTarget;
-    adminSubmit(form,event,'development_projects',v=>({
-      title:v.title.trim(),category:v.category,description:v.description.trim(),area:v.area.trim()||null,
-      budget_amount:v.budget_amount?Number(v.budget_amount):null,status:v.status,published:form.elements.published.checked,
-      created_by:currentUser.id,verified_by:form.elements.published.checked?currentUser.id:null,
-      verified_at:form.elements.published.checked?new Date().toISOString():null
-    }),'#adminProjectFeedback');
+    const values=Object.fromEntries(new FormData(form).entries());
+    const groups=['before_photos','progress_photos','after_photos'];
+    const files=groups.flatMap(name=>[...form.elements[name].files]);
+    if(files.some(file=>file.size>10*1024*1024)) return feedback('#adminProjectFeedback','Each project photo must be 10 MB or smaller.',true);
+    if(files.length>15) return feedback('#adminProjectFeedback','Please upload no more than 15 photos per project.',true);
+    feedback('#adminProjectFeedback','Saving project…');
+    const published=form.elements.published.checked;
+    const payload={
+      title:values.title.trim(),category:values.category,description:values.description.trim(),area:values.area.trim()||null,
+      budget_amount:values.budget_amount?Number(values.budget_amount):null,status:values.status,published,
+      created_by:currentUser.id,verified_by:published?currentUser.id:null,verified_at:published?new Date().toISOString():null
+    };
+    const {data:project,error}=await supabase.from('development_projects').insert(payload).select('id').single();
+    if(error)return feedback('#adminProjectFeedback',error.message,true);
+    const photoPaths={before_photos:[],progress_photos:[],after_photos:[]};
+    for(const group of groups) {
+      for(const file of [...form.elements[group].files]) {
+        const path=project.id+'/'+group+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+        const {error:uploadError}=await supabase.storage.from('village-gallery').upload(path,file,{contentType:file.type,upsert:false});
+        if(uploadError){feedback('#adminProjectFeedback','Project saved; a photo upload failed: '+uploadError.message,true);continue;}
+        photoPaths[group].push(path);
+      }
+    }
+    if(Object.values(photoPaths).some(paths=>paths.length)) {
+      const {error:updateError}=await supabase.from('development_projects').update(photoPaths).eq('id',project.id);
+      if(updateError) feedback('#adminProjectFeedback','Project saved, but photo references could not be saved: '+updateError.message,true);
+    }
+    if(!$('#adminProjectFeedback').classList.contains('error')) feedback('#adminProjectFeedback','Project saved. Published updates are visible on the public page.');
+    form.reset();await loadPublicContent();
   });
   $('#adminNoticeForm')?.addEventListener('submit',event=>{
     const form=event.currentTarget;
@@ -249,6 +279,23 @@ function bindAdminForms() {
       service_name:v.service_name.trim(),phone:v.phone.trim(),alternate_phone:v.alternate_phone.trim()||null,
       address:v.address.trim()||null,notes:v.notes.trim()||null,published:form.elements.published.checked,created_by:currentUser.id
     }),'#adminEmergencyFeedback');
+  });
+  $('#adminServiceForm')?.addEventListener('submit',event=>{
+    const form=event.currentTarget;
+    adminSubmit(form,event,'public_services',v=>({
+      service_name:v.service_name.trim(),description:v.description.trim()||null,department:v.department.trim()||null,
+      eligibility:v.eligibility.trim()||null,required_documents:v.required_documents.split(',').map(x=>x.trim()).filter(Boolean),
+      contact_phone:v.contact_phone.trim()||null,office_address:v.office_address.trim()||null,
+      official_url:v.official_url.trim()||null,published:form.elements.published.checked,created_by:currentUser.id
+    }),'#adminServiceFeedback');
+  });
+  $('#adminEventForm')?.addEventListener('submit',event=>{
+    const form=event.currentTarget;
+    adminSubmit(form,event,'village_events',v=>({
+      title:v.title.trim(),description:v.description.trim()||null,venue:v.venue.trim()||null,
+      starts_at:new Date(v.starts_at).toISOString(),ends_at:v.ends_at?new Date(v.ends_at).toISOString():null,
+      published:form.elements.published.checked,created_by:currentUser.id
+    }),'#adminEventFeedback');
   });
 }
 function bindAuthForms() {
@@ -323,7 +370,7 @@ async function init() {
   await refreshAuth(activeSession?.user||null);
   await loadPublicContent();
   supabase.auth.onAuthStateChange((_event,newSession)=>{
-    refreshAuth(newSession?.user||null);
+    setTimeout(()=>refreshAuth(newSession?.user||null),0);
   });
 }
 init().catch(error=>{
