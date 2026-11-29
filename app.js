@@ -42,6 +42,7 @@ function showEmpty(selector, message) {
 }
 function updateAuthUI() {
   const signedIn = Boolean(currentUser);
+  document.body.classList.toggle('auth-required', !signedIn);
   $('#authForms')?.classList.toggle('hidden', signedIn);
   $('#signOutBtn')?.classList.toggle('hidden', !signedIn);
   $('#accountStatus').textContent = signedIn
