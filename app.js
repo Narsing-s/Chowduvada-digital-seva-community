@@ -88,7 +88,7 @@ async function refreshAuth(user) {
 async function loadPublicContent() {
   const [projects, notices, events, services, contacts] = await Promise.all([
     supabase.from('development_projects').select('*').eq('published', true).order('updated_at',{ascending:false}),
-    supabase.from('public_notices').select('*').eq('published', true).order('created_at',{ascending:false}),
+    supabase.from('public_notices').select('*').eq('published', true).or('starts_at.is.null,starts_at.lte.'+new Date().toISOString()).or('expires_at.is.null,expires_at.gte.'+new Date().toISOString()).order('created_at',{ascending:false}),
     supabase.from('village_events').select('*').eq('published', true).order('starts_at',{ascending:true}),
     supabase.from('public_services').select('*').eq('published', true).order('service_name'),
     supabase.from('emergency_contacts').select('*').eq('published', true).order('display_order')
