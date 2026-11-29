@@ -8,6 +8,7 @@ const sw = read('service-worker.js');
 const workflow = read('.github/workflows/deploy-pages.yml');
 const manifest = JSON.parse(read('manifest.webmanifest'));
 const advanced = read('advanced.js');
+const villagePlus = read('village-plus.js');
 const privacy = read('privacy.html');
 const terms = read('terms.html');
 
@@ -31,7 +32,15 @@ const checks = [
   ['privacy deletion statement matches actual no-email flow', privacy.includes('does not send a separate deletion-completion email') && !privacy.includes('A deletion confirmation email is sent')],
   ['privacy page explains static-only offline shell', privacy.includes('static application shell')],
   ['terms warn portal is not emergency response service', terms.includes('not an emergency response service')],
-  ['mobile viewport is present', /name="viewport"/.test(html)]
+  ['mobile viewport is present', /name="viewport"/.test(html)],
+  ['Village Plus module and stylesheet loaded', html.includes('village-plus.js') && html.includes('village-plus.css')],
+  ['Village Plus assets are in PWA cache', sw.includes('./village-plus.js') && sw.includes('./village-plus.css')],
+  ['Village Plus assets copied to Pages output', workflow.includes('village-plus.js') && workflow.includes('village-plus.css')],
+  ['event registration uses authenticated user scope', villagePlus.includes('user_id:user.id') && villagePlus.includes('event_registrations')],
+  ['directory submissions are private until admin publication', villagePlus.includes('published:false') && villagePlus.includes('verified_by:user.id')],
+  ['milestones read published records only', villagePlus.includes("from('project_milestones').select") && villagePlus.includes(".eq('published',true)")],
+  ['external directory links are restricted to http(s)', villagePlus.includes("['http:','https:']")],
+  ['notification preferences scoped to signed-in account', villagePlus.includes("eq('user_id',user.id)") && villagePlus.includes("onConflict:'user_id'")]
 ];
 
 for (const [name, passed] of checks) console.log((passed ? 'PASS ' : 'FAIL ') + name);
