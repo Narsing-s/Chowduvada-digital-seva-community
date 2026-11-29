@@ -1,4 +1,4 @@
-const CACHE='chowduvada-shell-v3';
+const CACHE='chowduvada-shell-v4';
 const SUPABASE_MODULE='https://esm.sh/@supabase/supabase-js@2.86.0?bundle';
 const SHELL=['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icon.svg','./privacy.html','./terms.html'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(async cache=>{await cache.addAll(SHELL);try{await cache.add(SUPABASE_MODULE);}catch(error){console.info('Supabase module will be fetched when online:',error);} }).then(()=>self.skipWaiting()));});
