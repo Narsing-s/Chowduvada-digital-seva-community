@@ -522,10 +522,30 @@ function bindAuthForms() {
     if(data.session && data.user){await ensureProfile(data.user,{display_name:v.display_name,phone:v.phone});await refreshAuth(data.user);feedback('#signUpFeedback','Account created and email confirmed. Welcome to Chowduvada Digital Community.');}
     else feedback('#signUpFeedback','Account created. We have requested an email confirmation. Open the confirmation link on this same device/browser, then sign in. If no email arrives, wait 60 seconds before using Resend confirmation.');
   });
-  $('#signOutBtn').addEventListener('click',async()=>{
-    const {error}=await supabase.auth.signOut();
-    if(error) return alert(error.message);
-    await refreshAuth(null);
+  $('#signOutBtn')?.addEventListener('click',async()=>{
+    const button=$('#signOutBtn');
+    if(button) button.disabled=true;
+    try {
+      // This device's session only; do not revoke other devices.
+      const {error}=await supabase.auth.signOut({scope:'local'});
+      // An expired or already-cleared session can return AuthSessionMissingError.
+      // In that case the user is already signed out, so reset the portal UI.
+      if(error && error.name!=='AuthSessionMissingError' && error.code!=='session_not_found' && !/session.*missing|auth session missing/i.test(error.message||'')) {
+        console.warn('Sign-out request returned an error:',error);
+      }
+      await refreshAuth(null);
+      session=null;currentUser=null;isAdmin=false;
+      updateAuthUI();
+      feedback('#signInFeedback','You have been signed out from this device.');
+    } catch(error) {
+      console.error('Sign-out recovery:',error);
+      // Keep the current screen safe even if the auth endpoint is temporarily unavailable.
+      session=null;currentUser=null;isAdmin=false;
+      updateAuthUI();
+      feedback('#signInFeedback','Your local portal session has been cleared. If you are still shown as signed in, reload this page.',true);
+    } finally {
+      if(button) button.disabled=false;
+    }
   });
 }
 function addLiveContainers() {
