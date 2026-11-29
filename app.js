@@ -269,10 +269,17 @@ async function loadAdminComplaints() {
   $('#adminComplaints').innerHTML=data.map(c=>'<article class="complaint-item"><div class="row-meta"><span class="data-meta">'+esc(c.tracking_code)+'</span><span class="complaint-status">'+esc(statusName(c.status))+'</span></div><h4>'+esc(c.subject)+'</h4><p>'+esc(categoryName(c.category))+' · Ward '+esc(c.ward_number??'—')+' · '+esc(c.village_area||'Area not provided')+'<br>'+esc(c.contact_name||'Resident')+(c.contact_phone?' · '+esc(c.contact_phone):'')+'<br>'+esc(c.description)+'</p><form class="admin-complaint-actions" data-admin-update="'+esc(c.id)+'"><select name="status">'+Object.keys(statusNames).map(s=>'<option value="'+s+'" '+(s===c.status?'selected':'')+'>'+esc(statusName(s))+'</option>').join('')+'</select><textarea name="public_note" rows="2" required placeholder="Public update visible to the resident"></textarea><button type="submit">Save status update</button><p class="form-feedback"></p></form></article>').join('');
   $$('[data-admin-update]').forEach(form=>form.addEventListener('submit',async event=>{
     event.preventDefault();const formEl=event.currentTarget;const v=Object.fromEntries(new FormData(formEl).entries());
-    const {error:insertError}=await supabase.from('complaint_updates').insert({complaint_id:formEl.dataset.adminUpdate,actor_id:currentUser.id,status:v.status,public_note:v.public_note.trim()});
+    const {data:savedUpdate,error:insertError}=await supabase.from('complaint_updates').insert({complaint_id:formEl.dataset.adminUpdate,actor_id:currentUser.id,status:v.status,public_note:v.public_note.trim()}).select('id').single();
     const target=$('.form-feedback',formEl);
     if(insertError){target.textContent=insertError.message;target.classList.add('error');}
-    else {target.textContent='Status updated.';await loadAdminComplaints();await loadMyComplaints();}
+    else {
+      target.textContent='Saving update and preparing resident email…';
+      const {data:mailResult,error:mailError}=await supabase.functions.invoke('notify-complaint-update',{body:{complaint_id:formEl.dataset.adminUpdate,update_id:savedUpdate.id}});
+      if(mailError) target.textContent='Response saved to the resident portal. Email could not be sent; SMTP delivery is not configured.';
+      else if(mailResult?.sent) target.textContent='Response saved. Email notification sent to the resident.';
+      else target.textContent='Response saved to the resident portal. Email notification is pending SMTP setup.';
+      await loadAdminComplaints();await loadMyComplaints();
+    }
   }));
 }
 async function adminSubmit(form,event,table,build,feedbackId) {
