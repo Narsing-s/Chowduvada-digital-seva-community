@@ -139,3 +139,13 @@ body.auth-required .header-actions { margin-left:auto; }
 .footer-complaint-info b{display:block;color:#f4f7ee;font-size:12px;margin-bottom:7px}
 .footer-complaint-info p{max-width:820px;margin:0;color:#c5d2c6;font-size:10px;line-height:1.8}
 @media(max-width:800px){.footer-complaint-info{padding:14px;margin:10px 0}.footer-complaint-info p{font-size:10px;line-height:1.75}}
+
+/* Account security and deletion controls */
+.text-action{justify-self:start;border:0;background:transparent;color:#52734a;text-decoration:underline;text-underline-offset:3px;font:600 11px 'DM Sans','Noto Sans Telugu',sans-serif;padding:5px 0;cursor:pointer}
+.delete-account-btn{display:block;margin-top:12px;border:1px solid #efd5d0;background:#fff8f6;color:#9b3f35;padding:10px 14px;border-radius:24px;font-size:10px;font-weight:700;cursor:pointer}
+.delete-account-panel{margin-top:15px;padding:16px;border:1px solid #efd5d0;background:#fff9f7;border-radius:9px}
+.delete-account-panel h3{margin:0 0 8px;color:#963e34;font-size:14px}
+.delete-account-panel>p{font-size:10px;line-height:1.7;color:#805d58;margin:0 0 13px}
+.delete-confirm-btn{border:0;border-radius:25px;background:#a63e34;color:white;padding:12px 14px;font-size:10px;font-weight:700;cursor:pointer}
+.delete-confirm-btn:disabled{opacity:.6;cursor:wait}
+@media(max-width:800px){.delete-account-panel{padding:13px}.delete-account-btn,.delete-confirm-btn,.signout-btn{min-height:42px}}
