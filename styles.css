@@ -362,3 +362,10 @@ body.admin-session{overflow:hidden!important}body.admin-session .topline,body.ad
  .admin-grid .admin-complaint-actions{grid-template-columns:minmax(0,1fr)}
  .admin-grid .admin-complaint-actions .form-feedback{grid-column:auto}
 }
+
+/* Form heading is a dedicated full-width row; keep field alignment consistent. */
+.admin-editor-form>.admin-panel-heading{grid-column:1/-1;display:block}
+.admin-project-record .admin-record-main{grid-column:1/-1}
+.admin-project-record>.project-edit-grid,.admin-project-record>.check-label,.admin-project-record>.admin-record-actions,.admin-project-record>.form-feedback{grid-column:1/-1}
+.admin-project-record>.check-label{display:flex;align-items:center;gap:8px;color:#68766a;font-size:10px}
+.admin-project-record>.check-label input{width:auto}
