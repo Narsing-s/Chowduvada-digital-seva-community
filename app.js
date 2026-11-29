@@ -488,6 +488,7 @@ function bindLanguageUpdates() {
   });
 }
 async function init() {
+  let bootStage='page setup';
   $('#year').textContent=new Date().getFullYear();
   const toggle=$('#langToggle');let lang='en';
   function setLanguage(next){
@@ -504,16 +505,34 @@ async function init() {
   addLiveContainers();bindAuthForms();bindAdminForms();bindLanguageUpdates();
   $('#complaintForm').addEventListener('submit',submitComplaint);
   $('#suggestionForm').addEventListener('submit',submitSuggestion);
-  const {data:{session:activeSession}}=await supabase.auth.getSession();
-  await refreshAuth(activeSession?.user||null);
-  await loadPublicContent();
+  bootStage='checking saved sign-in';
+  let activeUser=null;
+  try {
+    const {data,error}=await supabase.auth.getSession();
+    if(error) throw error;
+    activeUser=data?.session?.user||null;
+  } catch(error) {
+    console.warn('Saved session could not be restored:',error);
+    feedback('#signInFeedback','Could not restore your saved session. You can still try signing in again.',true);
+  }
+  bootStage='loading account';
+  try { await refreshAuth(activeUser); }
+  catch(error) {
+    console.error('Account setup failed:',error);
+    currentUser=null;session=null;isAdmin=false;updateAuthUI();
+    feedback('#signInFeedback','Account data could not be loaded. Please try signing in again.',true);
+  }
+  bootStage='loading public village information';
+  try { await loadPublicContent(); }
+  catch(error) { console.error('Public information could not be loaded:',error); }
   supabase.auth.onAuthStateChange((event,newSession)=>{
     if(event==='SIGNED_OUT') isPasswordRecovery=false;
     if(event==='PASSWORD_RECOVERY'){ isPasswordRecovery=true; $('#authForms')?.classList.remove('hidden'); $('#signInForm')?.classList.add('hidden'); $('#signUpForm')?.classList.add('hidden'); $('#recoveryPasswordForm')?.classList.remove('hidden'); }
-    setTimeout(()=>refreshAuth(newSession?.user||null),0);
+    setTimeout(()=>refreshAuth(newSession?.user||null).catch(error=>console.error('Session update failed:',error)),0);
   });
 }
 init().catch(error=>{
   console.error('Chowduvada portal initialisation failed:',error);
-  const el=$('#accountStatus');if(el)el.textContent='Portal could not connect. Please refresh or try again later.';
+  const el=$('#accountStatus');if(el)el.textContent='Portal setup issue ('+bootStage+'). Please refresh the page.';
+  $('#authForms')?.classList.remove('hidden');
 });
