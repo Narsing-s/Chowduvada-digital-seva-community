@@ -79,7 +79,8 @@ function updateAuthUI() {
   $('#authForms')?.classList.toggle('hidden', signedIn && !isPasswordRecovery);
   $('#accountControls')?.classList.toggle('hidden', !signedIn);
   $('#profileOpenBtn')?.classList.toggle('hidden', !signedIn);
-  $('#adminOpenBtn')?.classList.toggle('hidden', !signedIn || !isAdmin);
+  const adminButton=$('#adminOpenBtn');
+  if(adminButton){ const label=adminButton.querySelector('span'); if(label) label.textContent=isAdmin?'Admin portal':'Admin login'; adminButton.setAttribute('aria-label',isAdmin?'Open admin portal':'Admin sign in'); }
   $('#profileEmail').textContent = currentUser?.email || '';
   if (signedIn) { const form=$('#profileEditForm'); if(form && !form.dataset.loaded){form.elements.display_name.value=currentUser.user_metadata?.display_name||currentUser.user_metadata?.full_name||currentUser.email?.split('@')[0]||'';form.elements.phone.value=currentUser.user_metadata?.phone||'';} }
   $('#signOutBtn')?.classList.toggle('hidden', !signedIn);
@@ -407,7 +408,16 @@ function bindAuthForms() {
     $('#signUpForm').classList.toggle('hidden',!signup);
   }));
   $('#adminOpenBtn')?.addEventListener('click',()=>{
-    if(!isAdmin)return;
+    if(!currentUser){
+      document.querySelector('[data-auth-tab="signin"]')?.click();
+      $('#account')?.scrollIntoView({behavior:'smooth',block:'start'});
+      $('#signInEmail')?.focus({preventScroll:true});
+      return;
+    }
+    if(!isAdmin){
+      alert('This account is not assigned an administrator role yet. Sign in with the authorised village administrator account, or ask the portal owner to assign your account.');
+      return;
+    }
     $('#admin')?.classList.remove('hidden');
     document.querySelector('[data-admin-tab="complaints"]')?.click();
     $('#admin')?.scrollIntoView({behavior:'smooth',block:'start'});
