@@ -144,10 +144,10 @@ function renderEmergencyContacts(rows) {
   $('#emergencyList').innerHTML = rows.map(c=>'<article class="data-card"><div class="data-meta">VERIFIED PUBLIC CONTACT</div><h3>'+esc(c.service_name)+'</h3><p>'+(c.address?esc(c.address)+'<br>':'')+esc(c.notes||'')+'</p><a href="tel:'+esc(c.phone)+'">'+esc(c.phone)+'</a>'+(c.alternate_phone?'<p><a href="tel:'+esc(c.alternate_phone)+'">'+esc(c.alternate_phone)+'</a></p>':'')+'</article>').join('');
 }
 async function loadMyComplaints() {
-  const {data,error}=await supabase.from('complaints').select('id,tracking_code,category,subject,description,village_area,status,submitted_at,updated_at').order('submitted_at',{ascending:false});
+  const {data,error}=await supabase.from('complaints').select('id,tracking_code,category,subject,description,village_area,ward_number,status,submitted_at,updated_at').order('submitted_at',{ascending:false});
   if(error) return showEmpty('#myComplaints','Could not load your complaints. Please refresh and try again.');
   if(!data?.length) return showEmpty('#myComplaints',currentLanguage()==='te'?'మీరు ఇంకా ఫిర్యాదు సమర్పించలేదు.':'You have not submitted a complaint yet.');
-  $('#myComplaints').innerHTML=data.map(c=>'<article class="complaint-item"><div class="row-meta"><span class="data-meta">'+esc(c.tracking_code)+'</span><span class="complaint-status '+esc(c.status)+'">'+esc(statusName(c.status))+'</span></div><h4>'+esc(c.subject)+'</h4><p>'+esc(categoryName(c.category))+' · '+esc(c.village_area||'Chowduvada')+'<br>'+esc(fmtDate(c.submitted_at))+'</p><button type="button" data-view-complaint="'+esc(c.id)+'">'+(currentLanguage()==='te'?'పురోగతి చూడండి':'View progress')+' →</button><div id="timeline-'+esc(c.id)+'" class="timeline hidden"></div></article>').join('');
+  $('#myComplaints').innerHTML=data.map(c=>'<article class="complaint-item"><div class="row-meta"><span class="data-meta">'+esc(c.tracking_code)+'</span><span class="complaint-status '+esc(c.status)+'">'+esc(statusName(c.status))+'</span></div><h4>'+esc(c.subject)+'</h4><p>'+esc(categoryName(c.category))+' · Ward '+esc(c.ward_number??'—')+' · '+esc(c.village_area||'Chowduvada')+'<br>'+esc(fmtDate(c.submitted_at))+'</p><button type="button" data-view-complaint="'+esc(c.id)+'">'+(currentLanguage()==='te'?'పురోగతి చూడండి':'View progress')+' →</button><div id="timeline-'+esc(c.id)+'" class="timeline hidden"></div></article>').join('');
   $$('[data-view-complaint]').forEach(button=>button.addEventListener('click',()=>toggleTimeline(button.dataset.viewComplaint)));
 }
 async function toggleTimeline(id) {
@@ -176,8 +176,10 @@ async function submitComplaint(event) {
   const values=Object.fromEntries(new FormData(form).entries());
   const file=values.evidence;
   if(file && file.size>10*1024*1024) return feedback('#complaintFeedback','File is larger than 10 MB.',true);
+  const wardNumber=Number(values.ward_number);
+  if(!Number.isInteger(wardNumber)||wardNumber<1||wardNumber>26) return feedback('#complaintFeedback','Please select a valid ward number (1–26).',true);
   const payload={
-    user_id:currentUser.id,category:values.category,subject:values.subject.trim(),description:values.description.trim(),
+    user_id:currentUser.id,ward_number:wardNumber,category:values.category,subject:values.subject.trim(),description:values.description.trim(),
     village_area:values.village_area.trim()||null,landmark:values.landmark.trim()||null,
     contact_name:values.contact_name.trim()||null,contact_phone:values.contact_phone.trim()||null
   };
@@ -261,10 +263,10 @@ async function loadAdminSuggestions() {
   }));
 }
 async function loadAdminComplaints() {
-  const {data,error}=await supabase.from('complaints').select('id,tracking_code,category,subject,description,village_area,contact_name,contact_phone,status,submitted_at').order('submitted_at',{ascending:true}).limit(100);
+  const {data,error}=await supabase.from('complaints').select('id,tracking_code,category,subject,description,village_area,ward_number,contact_name,contact_phone,status,submitted_at').order('submitted_at',{ascending:true}).limit(100);
   if(error)return showEmpty('#adminComplaints',error.message);
   if(!data?.length)return showEmpty('#adminComplaints','No complaints have been submitted yet.');
-  $('#adminComplaints').innerHTML=data.map(c=>'<article class="complaint-item"><div class="row-meta"><span class="data-meta">'+esc(c.tracking_code)+'</span><span class="complaint-status">'+esc(statusName(c.status))+'</span></div><h4>'+esc(c.subject)+'</h4><p>'+esc(categoryName(c.category))+' · '+esc(c.village_area||'Area not provided')+'<br>'+esc(c.contact_name||'Resident')+(c.contact_phone?' · '+esc(c.contact_phone):'')+'<br>'+esc(c.description)+'</p><form class="admin-complaint-actions" data-admin-update="'+esc(c.id)+'"><select name="status">'+Object.keys(statusNames).map(s=>'<option value="'+s+'" '+(s===c.status?'selected':'')+'>'+esc(statusName(s))+'</option>').join('')+'</select><textarea name="public_note" rows="2" required placeholder="Public update visible to the resident"></textarea><button type="submit">Save status update</button><p class="form-feedback"></p></form></article>').join('');
+  $('#adminComplaints').innerHTML=data.map(c=>'<article class="complaint-item"><div class="row-meta"><span class="data-meta">'+esc(c.tracking_code)+'</span><span class="complaint-status">'+esc(statusName(c.status))+'</span></div><h4>'+esc(c.subject)+'</h4><p>'+esc(categoryName(c.category))+' · Ward '+esc(c.ward_number??'—')+' · '+esc(c.village_area||'Area not provided')+'<br>'+esc(c.contact_name||'Resident')+(c.contact_phone?' · '+esc(c.contact_phone):'')+'<br>'+esc(c.description)+'</p><form class="admin-complaint-actions" data-admin-update="'+esc(c.id)+'"><select name="status">'+Object.keys(statusNames).map(s=>'<option value="'+s+'" '+(s===c.status?'selected':'')+'>'+esc(statusName(s))+'</option>').join('')+'</select><textarea name="public_note" rows="2" required placeholder="Public update visible to the resident"></textarea><button type="submit">Save status update</button><p class="form-feedback"></p></form></article>').join('');
   $$('[data-admin-update]').forEach(form=>form.addEventListener('submit',async event=>{
     event.preventDefault();const formEl=event.currentTarget;const v=Object.fromEntries(new FormData(formEl).entries());
     const {error:insertError}=await supabase.from('complaint_updates').insert({complaint_id:formEl.dataset.adminUpdate,actor_id:currentUser.id,status:v.status,public_note:v.public_note.trim()});
