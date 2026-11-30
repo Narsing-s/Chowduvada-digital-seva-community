@@ -93,7 +93,7 @@ const checks = [
 ];
 
 checks.push(
-  ['Chowduvada village identity is used in header, footer and sign-in', html.includes('assets/chowduvada-village-icon.webp') && html.includes('చౌదువాడ గ్రామం') && html.includes('auth-village-banner') && (html.match(/<b>చౌదువాడ<\\/b>/g) || []).length === 2],
+  ['Chowduvada village identity is used in header, footer and sign-in', html.includes('assets/chowduvada-village-icon.webp') && html.includes('చౌదువాడ గ్రామం') && html.includes('auth-village-banner') && (html.split('<b>చౌదువాడ</b>').length - 1) === 2],
   ['Village identity image is cached and registered as a PWA icon', sw.includes('chowduvada-village-icon.webp') && manifest.icons.some(icon => icon.src === 'assets/chowduvada-village-icon.webp')]
 );
 for (const [name, passed] of checks) console.log((passed ? 'PASS ' : 'FAIL ') + name);
