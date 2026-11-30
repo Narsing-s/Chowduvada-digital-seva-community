@@ -5,7 +5,7 @@ const te=()=>document.documentElement.lang==='te',t=(a,b)=>te()?b:a,key='chowduv
 const cache=()=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}};
 const save=v=>{try{localStorage.setItem(key,JSON.stringify(v))}catch(e){console.info('Dashboard cache unavailable',e)}};
 function render(d,stale=false){
- const p=d.projects||[],done=p.filter(x=>x.status==='completed').length,active=p.filter(x=>['approved','in_progress'].includes(x.status)).length,budget=p.reduce((n,x)=>n+Number(x.budget_amount||0),0);
+ const p=d.projects||[],done=p.filter(x=>x.status==='completed').length,active=p.filter(x=>['approved','in_progress'].includes(x.status)).length;
  const card=(i,l,v,s)=>'<article class="village-metric-card"><span class="village-metric-icon">'+i+'</span><div><small>'+esc(l)+'</small><b>'+esc(v)+'</b><p>'+esc(s)+'</p></div></article>';
  $('#villageDashboardMetrics').innerHTML=[
  card('▥',t('Published works','ప్రచురించిన పనులు'),p.length,t('Verified public project records','నిర్ధారించిన ప్రజా ప్రాజెక్టులు')),
