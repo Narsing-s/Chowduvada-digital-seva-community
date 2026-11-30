@@ -10,6 +10,7 @@ const manifest = JSON.parse(read('manifest.webmanifest'));
 const advanced = read('advanced.js');
 const villagePlus = read('village-plus.js');
 const villagePlusExperience = read('village-plus-experience.js');
+const smartVillageSuite = read('smart-village-suite.js');
 const allServices = read('all-services.js');
 const serviceEmailMigration = read('supabase/migrations/20261130060155_all_services_email_notifications.sql');
 const serviceEmailFunction = read('supabase/functions/notify-service-request/index.ts');
@@ -94,7 +95,12 @@ const checks = [
 
 checks.push(
   ['Chowduvada village identity is used in header, footer and sign-in', html.includes('assets/chowduvada-village-icon.webp') && html.includes('చౌడువాడ గ్రామం') && html.includes('auth-village-banner') && (html.split('<b>చౌడువాడ</b>').length - 1) === 2],
-  ['Village identity image is cached and registered as a PWA icon', sw.includes('chowduvada-village-icon.webp') && manifest.icons.some(icon => icon.src === 'assets/chowduvada-village-icon.webp')]
+  ['Village identity image is cached and registered as a PWA icon', sw.includes('chowduvada-village-icon.webp') && manifest.icons.some(icon => icon.src === 'assets/chowduvada-village-icon.webp')],
+  ['Smart Village Suite assets are loaded and deployed', html.includes('smart-village-suite.js') && html.includes('smart-village-suite.css') && sw.includes('./smart-village-suite.js') && sw.includes('smart-village-suite.css') && workflow.includes('smart-village-suite.js') && workflow.includes('smart-village-suite.css')],
+  ['Smart Village service guide supports Telugu and English service discovery', smartVillageSuite.includes('serviceMap') && smartVillageSuite.includes('te-IN') && smartVillageSuite.includes('data-service-open=')],
+  ['Project explorer reads published records only', smartVillageSuite.includes("from('development_projects').select('*').eq('published',true)")],
+  ['Project transparency avoids combined budgets and hides completed project budgets', smartVillageSuite.includes('Current project budget') && smartVillageSuite.includes('completed?null:p.budget_amount') && !smartVillageSuite.includes('reduce((sum,p)=>sum+Number(p.budget_amount')],
+  ['Smart Village public exports exclude resident personal data', smartVillageSuite.includes('chowduvada-published-projects-') && !smartVillageSuite.includes('contact_phone') && !smartVillageSuite.includes('applicant_name')]
 );
 for (const [name, passed] of checks) console.log((passed ? 'PASS ' : 'FAIL ') + name);
 if (checks.some(([, passed]) => !passed)) process.exit(1);

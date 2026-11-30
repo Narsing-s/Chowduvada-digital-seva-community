@@ -153,3 +153,10 @@ The additive hardening and regression work is tracked in [docs/SAFE_VILLAGE_PLUS
 The Village Plus upgrade adds resident notification preferences for complaint-status updates, event registration for signed-in residents, administrator-reviewed local service/business listings, and published project milestone timelines. These capabilities use separate additive tables with row-level security. Directory entries are private until administrator verification and publication; a submitter must explicitly consent to public display before submitting. Event registrations are scoped to the signed-in resident and administrators. Project milestones are visible only when both the milestone and its parent project are published.
 
 The new frontend assets are `village-plus.js` and `village-plus.css`. The service worker cache is v33 and includes these assets. The Pages deployment workflow now syntax-checks and copies the new module and stylesheet.
+
+
+## Smart Village Suite (additive release)
+
+The Smart Village Suite adds a bilingual, offline-capable service guide inside Village Plus and a published-project transparency explorer. The guide routes residents to existing dedicated service forms and existing account/Key Contacts pages; it does not submit requests, make eligibility decisions, or claim to be a generative AI assistant. Voice input uses the browser's speech-recognition support when available. The project explorer reads only administrator-published development records, displays each current project budget separately, hides budget amounts for completed projects, never calculates a combined village budget, and exports only public project fields.
+
+No database migration is required for this release. Existing resident authentication, service request ownership, admin permissions, notification records and project records remain unchanged. The new module and stylesheet are isolated from the core application JavaScript and are included in the PWA static-shell allowlist and GitHub Pages validation/deployment workflow.
