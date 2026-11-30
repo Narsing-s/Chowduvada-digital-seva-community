@@ -11,7 +11,7 @@
  function renderServiceFinder(root){
   const query=$('#citizenServiceSearch',root)?.value.trim().toLocaleLowerCase()||'';
   let visible=0;
-  $('.citizen-service-item',root).forEach(item=>{
+  $$('.citizen-service-item',root).forEach(item=>{
    const data=services.find(service=>service[0]===item.dataset.serviceItem);
    const searchable=data.slice(1).join(' ').toLocaleLowerCase();
    const show=(!favoritesOnly||favoriteServices.has(data[0]))&&(!query||searchable.includes(query));
