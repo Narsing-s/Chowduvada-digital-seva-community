@@ -6,7 +6,7 @@
 <script>
 window.__portalFreshStart=(async()=>{
  try{
-  const doneKey='chowduvada-client-cache-reset-v45';
+  const doneKey='chowduvada-client-cache-reset-v46';
   if(localStorage.getItem(doneKey)==='1')return;
   const basePath=new URL('./',location.href).pathname;
   if('serviceWorker' in navigator){
@@ -29,7 +29,7 @@ window.__portalFreshStart=(async()=>{
 if('serviceWorker' in navigator && location.protocol!=='file:'){
  window.addEventListener('load',()=>window.__portalFreshStart.then(()=>navigator.serviceWorker.register('./service-worker.js',{updateViaCache:'none'}).then(registration=>registration.update())).catch(error=>console.info('Offline support update is unavailable:',error)),{once:true});
 }
-</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=20261130-headerfix2">
+</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=20261130-residentdashboard1">
 <link rel="stylesheet" href="advanced.css?v=20261129-1"><link rel="stylesheet" href="complaint-upgrade.css?v=1"><link rel="stylesheet" href="village-plus.css?v=3"><link rel="stylesheet" href="village-plus-experience.css?v=2"></head>
 <body>
 <div class="topline"><span class="live-dot"></span><span data-en="A community that stays connected" data-te="మన ఊరు… మన అనుబంధం">A community that stays connected</span><span class="top-location">K.Kotapadu · 531034</span></div>
@@ -144,6 +144,19 @@ if('serviceWorker' in navigator && location.protocol!=='file:'){
       <div id="residentNotifications" class="resident-notifications" aria-live="polite"></div><div id="myComplaintSummary" class="resident-complaint-summary" aria-live="polite"></div><div id="myComplaints" class="complaint-list"><div class="empty-state" data-en="Sign in to view your complaint history and status updates." data-te="మీ ఫిర్యాదుల చరిత్ర, స్థితి తెలుసుకోవడానికి లాగిన్ అవ్వండి.">Sign in to view your complaint history and status updates.</div></div>
     </div>
   </div>
+  <section class="resident-dashboard hidden" id="resident-dashboard" aria-labelledby="residentDashboardTitle">
+    <div class="resident-dashboard-head"><div><span class="section-kicker" data-en="YOUR PRIVATE SPACE" data-te="మీ వ్యక్తిగత స్థలం">YOUR PRIVATE SPACE</span><h3 id="residentDashboardTitle" data-en="My village <em>dashboard.</em>" data-te="నా గ్రామ <em>డాష్‌బోర్డ్.</em>">My village <em>dashboard.</em></h3><p data-en="A quick view of your own requests, registrations and updates. Only you can see this information." data-te="మీ అభ్యర్థనలు, నమోదులు, అప్‌డేట్స్ యొక్క సంక్షిప్త సమాచారం. ఈ వివరాలు మీకు మాత్రమే కనిపిస్తాయి.">A quick view of your own requests, registrations and updates. Only you can see this information.</p></div><button type="button" id="residentDashboardRefresh" class="resident-dashboard-refresh">↻ <span data-en="Refresh" data-te="రిఫ్రెష్">Refresh</span></button></div>
+    <div id="residentDashboardStats" class="resident-dashboard-stats" aria-live="polite"><div class="empty-state" data-en="Loading your private activity…" data-te="మీ వ్యక్తిగత వివరాలు లోడ్ అవుతున్నాయి…">Loading your private activity…</div></div>
+    <div class="resident-dashboard-links">
+      <a href="#villageServiceMyRequests"><b data-en="Service requests" data-te="సేవా అభ్యర్థనలు">Service requests</b><span data-en="Track local service submissions →" data-te="గ్రామ సేవా అభ్యర్థనలను ట్రాక్ చేయండి →">Track local service submissions →</span></a>
+      <a href="#complaints"><b data-en="Complaints" data-te="ఫిర్యాదులు">Complaints</b><span data-en="View complaint status and responses →" data-te="ఫిర్యాదుల స్థితి, సమాధానాలు చూడండి →">View complaint status and responses →</span></a>
+      <a href="#events"><b data-en="Event registrations" data-te="కార్యక్రమ నమోదులు">Event registrations</b><span data-en="See upcoming community events →" data-te="రాబోయే కమ్యూనిటీ కార్యక్రమాలు చూడండి →">See upcoming community events →</span></a>
+      <a href="#residentNotifications"><b data-en="Notifications" data-te="నోటిఫికేషన్లు">Notifications</b><span data-en="Read private village updates →" data-te="వ్యక్తిగత గ్రామ అప్‌డేట్స్ చదవండి →">Read private village updates →</span></a>
+      <a href="#suggestions"><b data-en="My suggestions" data-te="నా సూచనలు">My suggestions</b><span data-en="Share and follow your ideas →" data-te="మీ ఆలోచనలు పంపి స్థితి తెలుసుకోండి →">Share and follow your ideas →</span></a>
+      <a href="#notification-preferences"><b data-en="Notification settings" data-te="నోటిఫికేషన్ సెట్టింగ్‌లు">Notification settings</b><span data-en="Choose the updates you receive →" data-te="మీకు వచ్చే అప్‌డేట్స్ ఎంచుకోండి →">Choose the updates you receive →</span></a>
+    </div>
+    <p class="resident-dashboard-note" id="residentDashboardUpdated" role="status"></p>
+  </section>
 </section>
 
 <section class="section village-plus-standalone" id="notification-preferences"><div class="section-head"><div><div class="section-kicker">COMMUNITY SETTINGS · 06</div><h2 data-en="Your notification <em>choices.</em>" data-te="మీ నోటిఫికేషన్ <em>ఎంపికలు.</em>">Your notification <em>choices.</em></h2></div></div><p class="section-intro" data-en="Manage the in-app updates you want to receive. These settings are private to your account." data-te="మీకు కావలసిన యాప్ నోటిఫికేషన్లను నిర్వహించండి. ఈ సెట్టింగ్‌లు మీ ఖాతాకు మాత్రమే కనిపిస్తాయి.">Manage the in-app updates you want to receive. These settings are private to your account.</p><div id="villagePlusPreferences" class="village-plus-panel"></div></section>
