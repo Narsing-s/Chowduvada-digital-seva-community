@@ -10,6 +10,9 @@ const manifest = JSON.parse(read('manifest.webmanifest'));
 const advanced = read('advanced.js');
 const villagePlus = read('village-plus.js');
 const villagePlusExperience = read('village-plus-experience.js');
+const allServices = read('all-services.js');
+const serviceEmailMigration = read('supabase/migrations/20261130120000_all_services_email_notifications.sql');
+const serviceEmailFunction = read('supabase/functions/notify-service-request/index.ts');
 const adminFallback = read('admin-workspace-fallback-v37.js');
 const appSource = read('app.js');
 const villagePlusMigration = read('supabase/migrations/20261129162834_village_plus_additive_features.sql');
@@ -48,6 +51,14 @@ const checks = [
   ['terms warn portal is not emergency response service', terms.includes('not an emergency response service')],
   ['mobile viewport is present', /name="viewport"/.test(html)],
   ['Village Plus module and stylesheet loaded', html.includes('village-plus.js') && html.includes('village-plus.css')],
+  ['All Services hub includes all requested service categories', html.includes('Government & public services') && html.includes('Community & livelihood') && html.includes('Key Contacts')],
+  ['All Services hub contains 12 service cards', (html.match(/data-service-card/g) || []).length === 12],
+  ['All Services search and category filters are wired', html.includes('id="allServicesSearch"') && allServices.includes("addEventListener('input'") && allServices.includes('data-service-filter')],
+  ['All Services script is deployed and cached', html.includes('all-services.js') && sw.includes('./all-services.js') && sw.includes("'all-services.js'") && workflow.includes('all-services.js')],
+  ['Service request email function enforces authentication and admin authorization', serviceEmailFunction.includes('auth.getUser()') && serviceEmailFunction.includes('is_village_admin')],
+  ['Service email delivery is idempotent and private', serviceEmailFunction.includes('service_email_delivery') && serviceEmailMigration.includes('enable row level security') && serviceEmailMigration.includes('unique(entity_type, record_id, event_key)')],
+  ['Marketplace review history retains rejected submissions', villagePlus.includes("review_status:'rejected'") && villagePlus.includes("eq('review_status','rejected')")],
+  ['Portal-managed community submissions request email notifications', villagePlus.includes("sendServiceEmail('directory'") && villagePlus.includes("sendServiceEmail('event'") && app.includes("entity_type:'suggestion'")],
   ['Village Plus assets are in PWA cache', sw.includes('./village-plus.js') && sw.includes('./village-plus.css')],
 
   ['Village Plus personal tools panel is independently navigable', html.includes('id="village-tools"') && app.includes("'village-tools'")],
