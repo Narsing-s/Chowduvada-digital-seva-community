@@ -1080,7 +1080,7 @@ function bindVillagePlusTools(){
     recognition.onend=()=>{voice.disabled=false;};
     recognition.start();
   });
-  if('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('./service-worker.js').catch(error=>console.info('Offline support is unavailable in this browser:',error));
+  // Service-worker registration and update are initiated early from index.html.
 }
 function bindLanguageUpdates() {
   window.addEventListener('languagechange',async()=>{
