@@ -101,7 +101,8 @@ function setCommunityPanelFromHash(){
 function updateAuthUI() {
   const signedIn = Boolean(currentUser);
   // Public village pages stay visible to visitors; private controls remain auth-gated below.
-  document.body.classList.toggle('portal-panel-mode', signedIn);
+  // Keep all public village sections visible for both visitors and signed-in residents.
+  document.body.classList.remove('portal-panel-mode');
   setCommunityPanelFromHash();
   $('#authForms')?.classList.toggle('hidden', signedIn && !isPasswordRecovery);
   $('#accountControls')?.classList.toggle('hidden', !signedIn);
