@@ -381,7 +381,7 @@ async function toggleTimeline(id) {
   const entries=(updates||[]).map(u=>'<div class="timeline-entry"><b>'+esc(statusName(u.status))+' · '+esc(fmtDate(u.created_at))+'</b>'+esc(u.public_note)+'</div>').join('');
   root.innerHTML=(entries||'<div class="timeline-entry">Your complaint has been received. The status will update when reviewed.</div>')+fileLinks.join('');
 }
-async function submitComplaint(event) {
+async async function submitComplaint(event) {
   event.preventDefault();
   if(!currentUser) return feedback('#complaintFeedback','Please sign in first.',true);
   const form=event.currentTarget;
@@ -423,7 +423,7 @@ async function loadSuggestions() {
   if(error||!data?.length) return showEmpty('#suggestionHistory','Your submitted ideas and review status will appear here.');
   root.innerHTML=data.map(s=>'<article class="complaint-item"><div class="row-meta"><h4>'+esc(s.subject)+'</h4><span class="complaint-status">'+esc(s.status)+'</span></div><p>'+esc(s.admin_response||'Awaiting review')+'</p></article>').join('');
 }
-async function submitSuggestion(event) {
+async async function submitSuggestion(event) {
   event.preventDefault();
   if(!currentUser)return;
   const values=Object.fromEntries(new FormData(event.currentTarget).entries());
