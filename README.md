@@ -1,5 +1,9 @@
 # Chowduvada Digital Community
 
+[License](LICENSE) · [Security policy](SECURITY.md) · [Contributing guide](CONTRIBUTING.md)
+
+The MIT license covers the software source and accompanying documentation only. It does not grant rights to resident data, private submissions, village identity artwork, photographs, trademarks, or third-party content.
+
 A mobile-first Telugu/English digital community and village help-desk portal for **Chowduvada, K.Kotapadu, Anakapalli – 531034**.
 
 Repository: https://github.com/Narsing-s/Chowduvada-digital-seva-community
@@ -134,8 +138,9 @@ After the site is live, set the Supabase Auth **Site URL** and allowed redirect 
 - GitHub Pages validates both JavaScript modules and static-site/PWA assets before deployment.
 
 ### Supabase security follow-up
-- Security Advisor reports leaked-password protection is disabled. Enable it in Supabase Dashboard → Authentication → Security and Protection → Leaked password protection.
+- Enable leaked-password protection in Supabase Dashboard → Authentication → Security and Protection → Leaked password protection.
 - `email_delivery_log` has RLS enabled with no browser policies. It remains inaccessible to browser roles intentionally; do not add a public read policy.
+- GitHub CodeQL analysis and monthly Dependabot updates are configured. Review alerts and enable secret scanning and push protection in repository settings where available.
 
 
 ## Safe Village Plus advancement
