@@ -9,6 +9,7 @@ const workflow = read('.github/workflows/deploy-pages.yml');
 const manifest = JSON.parse(read('manifest.webmanifest'));
 const advanced = read('advanced.js');
 const villagePlus = read('village-plus.js');
+const villagePlusExperience = read('village-plus-experience.js');
 const adminFallback = read('admin-workspace-fallback-v37.js');
 const appSource = read('app.js');
 const villagePlusMigration = read('supabase/migrations/20261129162834_village_plus_additive_features.sql');
@@ -48,6 +49,13 @@ const checks = [
   ['mobile viewport is present', /name="viewport"/.test(html)],
   ['Village Plus module and stylesheet loaded', html.includes('village-plus.js') && html.includes('village-plus.css')],
   ['Village Plus assets are in PWA cache', sw.includes('./village-plus.js') && sw.includes('./village-plus.css')],
+
+  ['Village Plus personal tools panel is independently navigable', html.includes('id="village-tools"') && app.includes("'village-tools'")],
+  ['Village Plus search excludes private complaint and account panels', villagePlusExperience.includes('PUBLIC_PANELS') && !villagePlusExperience.includes("'complaints'") && !villagePlusExperience.includes("'account'")],
+  ['Village Plus personal settings remain browser-local', villagePlusExperience.includes('localStorage') && villagePlusExperience.includes('chowduvada-village-plus-settings-v1')],
+  ['Village Plus install and offline status controls exist', html.includes('id="vpInstallApp"') && html.includes('id="vpNetworkStatus"') && villagePlusExperience.includes('beforeinstallprompt')],
+  ['Village Plus experience assets included in PWA cache and deployment', sw.includes('./village-plus-experience.js') && sw.includes('./village-plus-experience.css') && workflow.includes('village-plus-experience.js') && workflow.includes('village-plus-experience.css')],
+
   ['Village Plus assets copied to Pages output', workflow.includes('village-plus.js') && workflow.includes('village-plus.css')],
   ['event registration uses authenticated user scope', villagePlus.includes('user_id:user.id') && villagePlus.includes('event_registrations')],
   ['directory submissions are private until admin publication', villagePlus.includes('published:false') && villagePlus.includes('verified_by:user.id')],
