@@ -31,6 +31,7 @@ jobs:
           node --check all-services.js
           node --check admin-workspace-fallback-v37.js
           node --check smart-village-suite.js
+          node --check citizen-app.js
           node --check scripts/validate-static-site.mjs
       - name: Run static privacy, PWA and regression checks
         run: node scripts/validate-static-site.mjs
