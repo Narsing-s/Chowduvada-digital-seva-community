@@ -321,8 +321,23 @@ function renderServices(rows) {
   $('#servicesList').innerHTML = rows.map(s=>'<article class="data-card"><h3>'+esc(s.service_name)+'</h3><p>'+esc(s.description||'')+'</p>'+(s.department?'<div class="data-meta">'+esc(s.department)+'</div>':'')+(s.eligibility?'<p><b>'+(currentLanguage()==='te'?'అర్హత: ':'Eligibility: ')+'</b>'+esc(s.eligibility)+'</p>':'')+(s.required_documents?.length?'<p><b>'+(currentLanguage()==='te'?'అవసరమైన పత్రాలు: ':'Required documents: ')+'</b>'+esc(s.required_documents.join(', '))+'</p>':'')+(s.office_address?'<p>'+esc(s.office_address)+'</p>':'')+(s.contact_phone?'<p><a href="tel:'+esc(s.contact_phone)+'">'+esc(s.contact_phone)+'</a></p>':'')+(safeExternalUrl(s.official_url)?'<p><a href="'+esc(safeExternalUrl(s.official_url))+'" target="_blank" rel="noopener">'+(currentLanguage()==='te'?'అధికారిక వెబ్‌సైట్ ↗':'Official website ↗')+'</a></p>':'')+'</article>').join('');
 }
 function renderEmergencyContacts(rows) {
-  if (!rows.length) return showEmpty('#emergencyList',currentLanguage()==='te'?'అధికారికంగా నిర్ధారించిన అత్యవసర నంబర్లు జోడించిన తర్వాత ఇక్కడ కనిపిస్తాయి.':'Verified emergency contacts will appear here once the community team confirms them.');
-  $('#emergencyList').innerHTML = rows.map(c=>'<article class="data-card"><div class="data-meta">VERIFIED PUBLIC CONTACT</div><h3>'+esc(c.service_name)+'</h3><p>'+(c.address?esc(c.address)+'<br>':'')+esc(c.notes||'')+'</p><a href="tel:'+esc(c.phone)+'">'+esc(c.phone)+'</a>'+(c.alternate_phone?'<p><a href="tel:'+esc(c.alternate_phone)+'">'+esc(c.alternate_phone)+'</a></p>':'')+'</article>').join('');
+  const roles=[
+    ['Sarpanch','Village development priorities, Gram Sabha matters, and community representation.'],
+    ['Panchayat Secretary','Administrative queries, records, official notices, and service coordination.'],
+    ['Ward Member','Local issues, ward-level requests, and representation of residents.'],
+    ['Village Revenue Officer','Revenue-related guidance and directions to the appropriate official department.'],
+    ['Health Contact','Health campaigns, local health services, and outreach information.'],
+    ['Sanitation / Water Contact','Water supply, sanitation, drainage, and community-maintenance queries.']
+  ];
+  const normalise=value=>String(value||'').trim().toLowerCase().replace(/\s+/g,' ');
+  const root=$('#emergencyList');if(!root)return;
+  root.innerHTML=roles.map(([role,description])=>{
+    const contact=(rows||[]).find(row=>normalise(row.service_name)===normalise(role)&&row.published);
+    const name=contact?.contact_name?.trim();
+    const phone=contact?.phone?.trim();
+    const tel=phone?phone.replace(/[^+0-9]/g,''):'';
+    return '<article class="key-contact-card"><div class="key-contact-icon">☎</div><div class="key-contact-content"><h3>'+esc(role)+'</h3><p>'+esc(description)+'</p><div class="key-contact-person"><span>Name</span><b>'+(name?esc(name):'Pending verification')+'</b></div><div class="key-contact-person"><span>Phone number</span>'+(tel?'<a class="key-contact-call" href="tel:'+esc(tel)+'" aria-label="Call '+esc(role)+' at '+esc(phone)+'">'+esc(phone)+' <span>Call ↗</span></a>':'<b>Pending verification</b>')+'</div></div></article>';
+  }).join('');
 }
 async function loadResidentNotifications(){
   if(!currentUser)return;
@@ -595,7 +610,7 @@ const ADMIN_CONTENT_CONFIG = {
   public_notices:{form:'#adminNoticeForm',list:'#adminNoticeRecords',feedback:'#adminNoticeFeedback',title:r=>r.title,detail:r=>r.body||r.notice_type,meta:r=>r.notice_type},
   public_services:{form:'#adminServiceForm',list:'#adminServiceRecords',feedback:'#adminServiceFeedback',title:r=>r.service_name,detail:r=>r.description||r.department,meta:r=>r.department||'Public service'},
   village_events:{form:'#adminEventForm',list:'#adminEventRecords',feedback:'#adminEventFeedback',title:r=>r.title,detail:r=>r.description||r.venue,meta:r=>r.venue||'Village event'},
-  emergency_contacts:{form:'#adminEmergencyForm',list:'#adminEmergencyRecords',feedback:'#adminEmergencyFeedback',title:r=>r.service_name,detail:r=>[r.phone,r.alternate_phone,r.address].filter(Boolean).join(' · '),meta:r=>'Emergency contact'}
+  emergency_contacts:{form:'#adminEmergencyForm',list:'#adminEmergencyRecords',feedback:'#adminEmergencyFeedback',title:r=>r.service_name,detail:r=>[r.contact_name,r.phone,r.alternate_phone,r.address,r.notes].filter(Boolean).join(' · '),meta:r=>'Key contact'}
 };
 const adminLocalDate = value => value ? new Date(value).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}) : 'Not set';
 const toDateTimeLocal = value => {if(!value)return '';const d=new Date(value);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
@@ -727,8 +742,10 @@ function bindAdminForms() {
   });
   $('#adminEmergencyForm')?.addEventListener('submit',event=>{
     const form=event.currentTarget;
+    const values=Object.fromEntries(new FormData(form).entries());
+    if(form.elements.published.checked&&(!values.contact_name?.trim()||!values.phone?.trim())){event.preventDefault();return feedback('#adminEmergencyFeedback','Enter the verified person name and phone number before publishing.',true);}
     adminSubmit(form,event,'emergency_contacts',v=>({
-      service_name:v.service_name.trim(),phone:v.phone.trim(),alternate_phone:v.alternate_phone.trim()||null,
+      service_name:v.service_name.trim(),contact_name:v.contact_name.trim()||null,phone:v.phone.trim()||null,alternate_phone:v.alternate_phone.trim()||null,
       address:v.address.trim()||null,notes:v.notes.trim()||null,published:form.elements.published.checked,created_by:currentUser.id
     }),'#adminEmergencyFeedback');
   });
