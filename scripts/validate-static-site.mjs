@@ -12,6 +12,8 @@ const villagePlus = read('village-plus.js');
 const villagePlusExperience = read('village-plus-experience.js');
 const smartVillageSuite = read('smart-village-suite.js');
 const allServices = read('all-services.js');
+const citizenApp = read('citizen-app.js');
+const citizenCss = read('citizen-app.css');
 const serviceEmailMigration = read('supabase/migrations/20261130060155_all_services_email_notifications.sql');
 const serviceEmailFunction = read('supabase/functions/notify-service-request/index.ts');
 const villageServiceMigration = read('supabase/migrations/20261130061500_village_service_request_centre.sql');
@@ -25,6 +27,12 @@ const terms = read('terms.html');
 const serviceWorkerCacheVersion = Number(sw.match(/const CACHE='chowduvada-shell-v(\d+)'/)?.[1] || 0);
 
 const checks = [
+  ['citizen accessibility controls are loaded and cached', html.includes('citizen-app.js?v=3') && sw.includes('./citizen-app.js') && workflow.includes('citizen-app.js')],
+  ['resident accessibility controls use device-local preferences', citizenApp.includes('chowduvada-accessibility-v1') && citizenApp.includes('localStorage.setItem(ACCESS_KEY')],
+  ['resident skip link and keyboard focus styling exist', citizenApp.includes('citizenSkipLink') && citizenCss.includes('.citizen-skip-link:focus')],
+  ['high contrast, larger text and reduced motion controls are wired', citizenApp.includes('data-display-pref="largeText"') && citizenApp.includes('data-display-pref="highContrast"') && citizenApp.includes('data-display-pref="reducedMotion"') && citizenCss.includes('citizen-reduced-motion')],
+  ['accessibility preferences do not call external services or alter resident records', !citizenApp.includes('fetch(') && !citizenApp.includes('supabase')],
+
   ['dashboard anchor unique', (html.match(/id="dashboard"/g) || []).length === 1],
   ['metrics container', html.includes('id="villageDashboardMetrics"')],
   ['status chart', html.includes('id="villageProjectStatusBars"')],
