@@ -92,6 +92,8 @@ const checks = [
   ['Service request email function validates resident ownership or village admin role', villageServiceFunction.includes('auth.getUser(token)') && villageServiceFunction.includes('is_village_admin')],
 ];
 
-for (const [name, passed] of checks) console.log((passed ? 'PASS ' : 'FAIL ') + name);
+for (const [name, passed] of checks) check('Chowduvada village identity is used in header, footer and sign-in', html.includes('assets/chowduvada-village-icon.webp') && html.includes('చౌదువాడ గ్రామం') && html.includes('auth-village-banner'));
+check('Village identity image is cached and registered as a PWA icon', sw.includes('chowduvada-village-icon.webp') && manifest.includes('assets/chowduvada-village-icon.webp'));
+console.log((passed ? 'PASS ' : 'FAIL ') + name);
 if (checks.some(([, passed]) => !passed)) process.exit(1);
 console.log('Static validation passed: ' + checks.length + ' checks.');
