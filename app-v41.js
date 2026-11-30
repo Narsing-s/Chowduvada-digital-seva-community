@@ -439,8 +439,10 @@ async function submitSuggestion(event) {
   event.preventDefault();
   if(!currentUser)return;
   const values=Object.fromEntries(new FormData(event.currentTarget).entries());
-  const {error}=await supabase.from('community_suggestions').insert({user_id:currentUser.id,subject:values.subject.trim(),suggestion:values.suggestion.trim(),area:values.area.trim()||null});
-  feedback('#suggestionFeedback',error?error.message:'Thank you. Your suggestion has been submitted.',Boolean(error));
+  const {data,error}=await supabase.from('community_suggestions').insert({user_id:currentUser.id,subject:values.subject.trim(),suggestion:values.suggestion.trim(),area:values.area.trim()||null}).select('id').single();
+  let message=error?error.message:'Thank you. Your suggestion has been submitted.';
+  if(!error){const {data:mail}=await supabase.functions.invoke('notify-service-request',{body:{entity_type:'suggestion',record_id:data.id,event_key:'submitted'}});if(!mail?.sent)message+=' Email confirmation is currently unavailable; your suggestion is saved.';else message+=' A confirmation email was sent to your registered email.';}
+  feedback('#suggestionFeedback',message,Boolean(error));
   if(!error){event.currentTarget.reset();await loadSuggestions();}
 }
 async function loadAdminAudit() {
@@ -509,7 +511,7 @@ async function loadAdminSuggestions() {
     const {error:updateError}=await supabase.from('community_suggestions').update({status:v.status,admin_response:v.admin_response.trim()||null}).eq('id',form.dataset.suggestionUpdate);
     const target=$('.form-feedback',form);
     if(updateError){target.textContent=updateError.message;target.classList.add('error');}
-    else {target.textContent='Suggestion review saved.';await loadAdminSuggestions();await loadSuggestions();}
+    else {const {data:mail}=await supabase.functions.invoke('notify-service-request',{body:{entity_type:'suggestion',record_id:form.dataset.suggestionUpdate,event_key:'updated_'+v.status}});target.textContent=mail?.sent?'Suggestion review saved. Resident email sent.':'Suggestion review saved. Resident email is currently unavailable.';await loadAdminSuggestions();await loadSuggestions();}
   }));
 }
 let adminComplaintRows = [];
