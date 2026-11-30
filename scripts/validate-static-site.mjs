@@ -83,6 +83,7 @@ const checks = [
   ['notification UI supports all implemented categories', app.includes('event_announcement') && app.includes('community_notice') && app.includes('complaint_update')],
 
   ['Every All Services card opens a dedicated village request form', (html.match(/data-service-open=/g)||[]).length===12 && allServices.includes('function openModal(key)') && allServices.includes('renderServiceFields(key)')],
+  ['resident dashboard has private metrics and dedicated navigation', html.includes('id="resident-dashboard"') && app.includes('async function loadResidentDashboard()') && app.includes(".eq('user_id',uid)") && app.includes('resident-dashboard-links')],
   ['Village service requests have resident ownership and admin-only update policies', villageServiceMigration.includes('village_service_requests') && villageServiceMigration.includes('auth.uid()=user_id') && villageServiceMigration.includes('is_village_admin()=true')],
   ['Service request centre stores service-specific fields and private email delivery state', villageServiceMigration.includes('service_details jsonb') && villageServiceMigration.includes('village_service_request_email_delivery') && villageServiceMigration.includes('unique(event_key)')],
   ['Residents can track their own village service requests in service-specific panels', html.includes('id="villageServiceMyRequestsList"') && allServices.includes("select('id,tracking_code,service_key") && allServices.includes("eq('user_id',currentUser.id)") && allServices.includes('village-service-user-panel')],
