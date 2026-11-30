@@ -411,8 +411,19 @@ async function submitComplaint(event) {
       if(attachError) evidenceMessage=' Complaint saved, but attachment record could not be added.';
     }
   }
-  await supabase.from('complaint_updates').insert({complaint_id:complaint.id,actor_id:currentUser.id,status:'submitted',public_note:'Your complaint has been received and is waiting for review.'});
-  feedback('#complaintFeedback','Complaint submitted. Your tracking ID is '+complaint.tracking_code+'.'+evidenceMessage);
+  const {data:initialUpdate,error:updateError}=await supabase.from('complaint_updates').insert({complaint_id:complaint.id,actor_id:currentUser.id,status:'submitted',public_note:'Your complaint has been received and is waiting for review.'}).select('id').single();
+  let emailMessage='';
+  if(updateError){
+    emailMessage=' Request saved, but its initial history entry could not be created. Please contact the administrator with your tracking ID.';
+  }else{
+    const {data:mailResult,error:mailError}=await supabase.functions.invoke('notify-complaint-update',{body:{complaint_id:complaint.id,update_id:initialUpdate.id}});
+    if(mailError||!mailResult?.sent){
+      emailMessage=' Email confirmation could not be sent right now; your request is saved and its tracking ID is '+complaint.tracking_code+'.';
+    }else{
+      emailMessage=' A confirmation email with your request details has been sent to '+(currentUser.email||'your registered email')+'.';
+    }
+  }
+  feedback('#complaintFeedback','Complaint submitted successfully. Your tracking ID is '+complaint.tracking_code+'.'+evidenceMessage+emailMessage,Boolean(updateError));
   form.reset();
   button.disabled=false;
   await loadMyComplaints();
