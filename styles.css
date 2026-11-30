@@ -106,36 +106,6 @@
 @media(max-width:800px){.admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric-card{padding:13px}.metric-card b{font-size:23px}}
 
 
-/* Login-first experience: residents authenticate before entering the village portal. */
-body.auth-required .global-search-wrap { display:none !important; }
-body.auth-required .desktop-nav,
-body.auth-required .header .join-btn,
-body.auth-required .mobile-nav,
-body.auth-required footer { display:none !important; }
-body.auth-required main#home { display:flex; flex-direction:column; min-height:calc(100vh - 42px); }
-body.auth-required main#home > section:not(#account) { display:none !important; }
-body.auth-required #account { order:-1; display:block; width:100%; min-height:calc(100vh - 110px); padding:clamp(34px,7vh,76px) max(calc((100% - 980px)/2),22px); background:linear-gradient(135deg,#f6f8f0 0%,#edf2e6 55%,#e5edda 100%); }
-body.auth-required #account .section-head { max-width:720px; margin:0 auto 22px; }
-body.auth-required #account .account-layout { max-width:920px; margin:0 auto; grid-template-columns:.9fr 1.1fr; gap:28px; align-items:center; }
-body.auth-required #account .account-copy p { font-size:15px; }
-body.auth-required #account .auth-card { box-shadow:0 18px 55px #193b2814; border-radius:16px; padding:clamp(20px,4vw,32px); }
-body.auth-required #account .auth-tabs { margin-bottom:20px; }
-body.auth-required #account .auth-tab { min-height:42px; }
-body.auth-required #account .stack-form { gap:15px; }
-body.auth-required #account .stack-form input { min-height:46px; font-size:14px; }
-body.auth-required #account .primary-btn { min-height:48px; }
-body.auth-required #account .legal-note { max-width:920px; margin:24px auto 0; }
-body.auth-required .header { justify-content:space-between; }
-body.auth-required .header-actions { margin-left:auto; }
-@media(max-width:800px) {
-  body.auth-required main#home { min-height:calc(100svh - 42px); }
-  body.auth-required #account { min-height:calc(100svh - 110px); padding:34px 17px 44px; }
-  body.auth-required #account .account-layout { grid-template-columns:1fr; gap:15px; margin-top:18px; }
-  body.auth-required #account .account-copy p { font-size:12px; margin-bottom:10px; }
-  body.auth-required #account .section-head h2 { font-size:36px; }
-  body.auth-required #account .legal-note { font-size:9px; }
-}
-
 .footer-complaint-info{width:min(100%,860px);padding:16px 18px;margin:12px 0;background:#ffffff0d;border:1px solid #ffffff24;border-radius:10px}
 .footer-complaint-info b{display:block;color:#f4f7ee;font-size:12px;margin-bottom:7px}
 .footer-complaint-info p{max-width:820px;margin:0;color:#c5d2c6;font-size:10px;line-height:1.8}
