@@ -34,3 +34,11 @@ body.vp-dark .vp-result,body.vp-dark .vp-saved-row,body.vp-dark .vp-search-row i
 body.vp-dark .vp-result small,body.vp-dark .vp-card>p,body.vp-dark .vp-hint,body.vp-dark .vp-intro p{color:#b4c4b7!important}
 body.vp-dark .vp-inline-shortcut{color:#e2eddf!important}
 @media(max-width:760px){#village-tools{padding:32px 15px 58px}.vp-grid{grid-template-columns:1fr}.vp-intro{align-items:flex-start;flex-direction:column}.vp-search-row{flex-direction:column}.vp-search-row button{width:100%}.vp-card{padding:16px}}
+
+/* Keep the optional dark appearance consistent across all existing public views. */
+body.vp-dark .hero,body.vp-dark .discover,body.vp-dark .connect-section,body.vp-dark .ticker,body.vp-dark .event-empty,body.vp-dark .update-card,body.vp-dark .facts article,body.vp-dark .service-tile,body.vp-dark .village-dashboard-panel,body.vp-dark .village-metric-card,body.vp-dark .development-card,body.vp-dark .complaint-card{background:#17251e!important;color:#e8efe9!important;border-color:#34463a!important}
+body.vp-dark .hero h1,body.vp-dark .hero-copy>p,body.vp-dark .hero-meta,body.vp-dark .discover-head h2,body.vp-dark .discover-head p,body.vp-dark .connect-section h2,body.vp-dark .connect-section p,body.vp-dark .facts article b,body.vp-dark .facts article p,body.vp-dark .service-tile b,body.vp-dark .service-tile p,body.vp-dark .village-dashboard-panel h3,body.vp-dark .village-metric-card b,body.vp-dark .village-metric-card p{color:#e0ebe2!important}
+body.vp-dark .topline{background:#0b1510!important}
+body.vp-dark .header{background:#142119ed!important}
+body.vp-dark .desktop-nav a,body.vp-dark .brand small{color:#c3d0c5!important}
+body.vp-dark .vp-card input{color:#edf4ed}
