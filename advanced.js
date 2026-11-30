@@ -1,7 +1,7 @@
 const db=window.ChowduvadaSupabase;
 if(!db) throw new Error('The main portal Supabase client is not available.');
 const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const te=()=>document.documentElement.lang==='te',t=(a,b)=>te()?b:a,key='chowduvada-dashboard-cache-v1';
+const te=()=>document.documentElement.lang==='te',t=(a,b)=>te()?b:a,key='chowduvada-dashboard-cache-v2';
 const cache=()=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}};
 const save=v=>{try{localStorage.setItem(key,JSON.stringify(v))}catch(e){console.info('Dashboard cache unavailable',e)}};
 function render(d,stale=false){
