@@ -47,7 +47,9 @@ async function adminReport(){
   for(const s of ['urgent','high','normal','low'])rows.push(['Complaints','Priority: '+s,cases.filter(x=>(x.priority||'normal')===s).length]);
   rows.push(['Projects','All records',projects.length],['Projects','Published',projects.filter(x=>x.published).length]);
   for(const s of ['planned','approved','in_progress','completed','on_hold'])rows.push(['Projects',s,projects.filter(x=>x.status===s).length]);
-  rows.push(['Projects','Published budget total',projects.filter(x=>x.published).reduce((n,x)=>n+Number(x.budget_amount||0),0)],['Feedback','Ratings submitted',ratings.length],['Feedback','Average rating',ratings.length?(ratings.reduce((n,x)=>n+Number(x.rating||0),0)/ratings.length).toFixed(2):'—'],['Report','Generated at',new Date().toISOString()]);
+  rows.push(['Projects','Current project name','Current project budget']);
+  for(const project of projects.filter(x=>x.published&&x.status!=='completed'))rows.push(['Projects',project.title||'Untitled project',project.budget_amount??'Not entered']);
+  rows.push(['Feedback','Ratings submitted',ratings.length],['Feedback','Average rating',ratings.length?(ratings.reduce((n,x)=>n+Number(x.rating||0),0)/ratings.length).toFixed(2):'—'],['Report','Generated at',new Date().toISOString()]);
   const blob=new Blob(['\uFEFF'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='chowduvada-operations-summary-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
   note.textContent=t('Aggregate report downloaded. No resident names, phone numbers, descriptions or attachments are included.','సమగ్ర నివేదిక డౌన్‌లోడ్ అయింది. నివాసుల పేర్లు, ఫోన్ నంబర్లు, వివరణలు లేదా ఫైళ్లు ఇందులో లేవు.');
  }catch(e){note.textContent=e.message||t('Report could not be generated.','నివేదిక రూపొందించలేకపోయాం.')}finally{b.disabled=false}
