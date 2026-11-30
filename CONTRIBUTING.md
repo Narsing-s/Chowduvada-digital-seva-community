@@ -39,6 +39,7 @@ Thank you for helping improve the Chowduvada community portal. Contributions sho
 This is a static JavaScript application. With Node.js 22 installed, run:
 
     node --input-type=module --check < app.js
+    node --check app-v41.js
     node --input-type=module --check < advanced.js
     node --input-type=module --check < village-plus.js
     node --input-type=module --check < operations-insights.js
