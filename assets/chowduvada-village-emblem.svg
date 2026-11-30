@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#9dd9ef"/><stop offset=".62" stop-color="#ffe2a0"/><stop offset="1" stop-color="#f5c56b"/></linearGradient><linearGradient id="field" x2="0" y2="1"><stop stop-color="#86b94d"/><stop offset="1" stop-color="#285c32"/></linearGradient><linearGradient id="roof" x2="0" y2="1"><stop stop-color="#c58a42"/><stop offset="1" stop-color="#754522"/></linearGradient></defs>
+<rect width="512" height="512" rx="76" fill="#173c32"/><rect x="14" y="14" width="484" height="484" rx="64" fill="url(#sky)" stroke="#e8c66a" stroke-width="8"/>
+<circle cx="390" cy="130" r="49" fill="#fff3bd"/><path d="M18 260 Q125 198 230 252 T494 242 V405 H18Z" fill="#669d53"/><path d="M18 300 Q135 255 250 290 T494 276 V420 H18Z" fill="url(#field)"/>
+<path d="M20 333 Q140 290 260 326 T492 315 M20 356 Q140 313 260 349 T492 338 M20 380 Q140 337 260 373 T492 362" fill="none" stroke="#c4d978" stroke-width="5" opacity=".85"/>
+<path d="M62 264 L190 167 L325 264Z" fill="url(#roof)" stroke="#633d25" stroke-width="7"/><path d="M88 259 H300 V365 H88Z" fill="#e9c58d" stroke="#815632" stroke-width="7"/><path d="M179 365 V294 Q194 276 210 294 V365" fill="#6c442b"/><rect x="111" y="292" width="34" height="39" fill="#739a9c" stroke="#815632" stroke-width="5"/><rect x="246" y="292" width="34" height="39" fill="#739a9c" stroke="#815632" stroke-width="5"/>
+<path d="M43 257 Q17 221 41 190 Q52 223 65 244 Q51 198 83 177 Q86 220 73 252 Q106 215 132 218 Q106 251 77 268Z" fill="#286c3b"/><path d="M364 272 Q342 229 363 188 Q382 222 380 263 Q399 217 427 210 Q414 251 389 276Z" fill="#27663b"/>
+<g fill="#e9c65c"><path d="M18 420 Q40 382 52 340 Q64 385 39 421Z"/><path d="M44 425 Q75 381 82 345 Q93 390 65 428Z"/><path d="M456 426 Q429 383 425 345 Q409 391 437 430Z"/><path d="M487 423 Q461 380 459 344 Q445 389 469 427Z"/></g>
+<rect x="20" y="418" width="472" height="74" rx="22" fill="#14552c" stroke="#e8c66a" stroke-width="5"/><text x="256" y="468" text-anchor="middle" font-family="'Noto Sans Telugu',sans-serif" font-size="43" font-weight="800" fill="#fff8df">చౌడువాడ</text>
+</svg>
