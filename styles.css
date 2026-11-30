@@ -406,3 +406,8 @@ body.admin-session{overflow:hidden!important}body.admin-session .topline,body.ad
 .desktop-nav a.active,.mobile-nav a.active{color:var(--green2);font-weight:800;position:relative}
 .desktop-nav a.active:after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:3px;border-radius:4px;background:var(--lime)}
 .mobile-nav a.active{background:#edf3e7;border-radius:12px}
+
+
+/* Independent public navigation panels: show only the section selected by the URL hash. */
+main#home > section[aria-hidden="true"]:not(#admin){display:none!important}
+main#home > section.portal-active:not(#admin){display:block!important;visibility:visible!important;opacity:1!important}
