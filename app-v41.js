@@ -157,6 +157,33 @@ function openAdminPortal(){
   window.scrollTo({top:0,behavior:'instant'});
   return true;
 }
+async function loadResidentDashboard() {
+  const panel=$('#resident-dashboard'),root=$('#residentDashboardStats');
+  if(!panel||!root)return;
+  if(!currentUser){panel.classList.add('hidden');return;}
+  panel.classList.remove('hidden');
+  root.innerHTML='<div class="empty-state">Loading your private activity…</div>';
+  const uid=currentUser.id;
+  const checks=[
+    ['services',()=>supabase.from('village_service_requests').select('id',{count:'exact',head:true}).eq('user_id',uid)],
+    ['complaints',()=>supabase.from('complaints').select('id',{count:'exact',head:true}).eq('user_id',uid)],
+    ['suggestions',()=>supabase.from('community_suggestions').select('id',{count:'exact',head:true}).eq('user_id',uid)],
+    ['events',()=>supabase.from('event_registrations').select('id',{count:'exact',head:true}).eq('user_id',uid).eq('status','registered')],
+    ['unread',()=>supabase.from('resident_notifications').select('id',{count:'exact',head:true}).eq('user_id',uid).is('read_at',null)]
+  ];
+  const results=await Promise.all(checks.map(async([key,run])=>{try{const result=await run();return [key,result.error?null:result.count];}catch(error){console.info('Resident dashboard metric unavailable:',key,error);return [key,null];}}));
+  if(currentUser?.id!==uid)return;
+  const values=Object.fromEntries(results);
+  const cards=[
+    ['services','Service requests','సేవా అభ్యర్థనలు'],
+    ['complaints','Complaints','ఫిర్యాదులు'],
+    ['suggestions','Suggestions','సూచనలు'],
+    ['events','Event registrations','కార్యక్రమ నమోదులు'],
+    ['unread','Unread updates','చదవని అప్‌డేట్స్']
+  ];
+  root.innerHTML=cards.map(([key,en,te])=>'<article class="resident-dashboard-stat"><span>'+ (currentLanguage()==='te'?te:en) +'</span><b>'+(values[key]===null?'—':String(values[key]))+'</b><small>'+(values[key]===null?'Temporarily unavailable':'Your account only')+'</small></article>').join('');
+  const stamp=$('#residentDashboardUpdated');if(stamp)stamp.textContent=(currentLanguage()==='te'?'చివరిగా అప్‌డేట్: ':'Last refreshed: ')+new Date().toLocaleTimeString(currentLanguage()==='te'?'te-IN':'en-IN',{hour:'2-digit',minute:'2-digit'});
+}
 async function refreshAuth(user) {
   const adminWasAlreadyOpen = !$('#admin')?.classList.contains('hidden');
   currentUser = user || null;
@@ -178,6 +205,7 @@ async function refreshAuth(user) {
     await loadMyComplaints();
     await loadResidentNotifications();
     await loadSuggestions();
+    await loadResidentDashboard();
     if (isAdmin) {
       // Populate every admin workspace as soon as the authorised session is ready.
       // This avoids tabs appearing blank until a user manually opens each section.
@@ -1138,6 +1166,7 @@ async function init() {
   window.addEventListener('hashchange',setCommunityPanelFromHash);
   setCommunityPanelFromHash();
   addLiveContainers();bindAuthForms();bindAdminForms();bindLanguageUpdates();bindVillagePlusTools();
+  $('#residentDashboardRefresh')?.addEventListener('click',()=>loadResidentDashboard().catch(error=>console.warn('Resident dashboard refresh failed:',error)));
   $('#complaintForm').addEventListener('submit',submitComplaint);
   $('#suggestionForm').addEventListener('submit',submitSuggestion);
   bootStage='checking saved sign-in';
