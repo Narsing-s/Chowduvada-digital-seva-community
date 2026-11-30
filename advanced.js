@@ -15,11 +15,11 @@ function render(d,stale=false){
  card('📢',t('Current notices','ప్రస్తుత ప్రకటనలు'),d.notices||0,t('Published notices not yet expired','గడువు ముగియని ప్రకటనలు')),
  card('▦',t('Upcoming events','రాబోయే కార్యక్రమాలు'),d.events||0,t('Confirmed events published by the team','టీమ్ నిర్ధారించిన కార్యక్రమాలు')),
  card('✳',t('Village stories','గ్రామ విశేషాలు'),d.stories||0,t('Published profile and stories','ప్రచురించిన గ్రామ ప్రొఫైల్, విశేషాలు')),
- card('₹',t('Published project budgets','ప్రచురించిన పనుల బడ్జెట్'),budget?'₹'+Math.round(budget).toLocaleString('en-IN'):'—',t('Only amounts entered on published projects','ప్రచురించిన పనుల్లో నమోదు చేసిన మొత్తాలు మాత్రమే'))
  ].join('');
  const labels={planned:t('Planned','ప్రణాళికలో'),approved:t('Approved','ఆమోదించబడింది'),in_progress:t('In progress','పనులు జరుగుతున్నాయి'),completed:t('Completed','పూర్తయ్యాయి'),on_hold:t('On hold','నిలిపివేత')};
  const chart=$('#villageProjectStatusBars'),keys=Object.keys(labels),max=Math.max(1,...keys.map(k=>p.filter(x=>x.status===k).length));
  chart.innerHTML=keys.map(k=>{const n=p.filter(x=>x.status===k).length;return '<div class="village-status-row"><div><span>'+esc(labels[k])+'</span><b>'+n+'</b></div><div class="village-status-track"><i style="width:'+Math.round(n/max*100)+'%"></i></div></div>'}).join('');
+  const budgetList=$('#villageCurrentProjectBudgets');if(budgetList){const current=p.filter(x=>x.status!=='completed');budgetList.innerHTML=current.length?current.map(x=>'<article class="village-budget-row"><div><b>'+esc(x.title||'Untitled project')+'</b><small>'+esc(labels[x.status]||x.status||'Status unavailable')+'</small></div><strong>'+(x.budget_amount!==null&&x.budget_amount!==undefined&&x.budget_amount!==''?'₹'+Number(x.budget_amount).toLocaleString('en-IN'):'Not entered')+'</strong></article>').join(''):'<p class="village-dashboard-note">No current project budgets are available.</p>';}
  $('#villageDashboardUpdated').textContent=(stale?t('Last saved: ','చివరిగా సేవ్ చేసిన సమయం: '):t('Updated: ','నవీకరించిన సమయం: '))+new Intl.DateTimeFormat(te()?'te-IN':'en-IN',{dateStyle:'medium',timeStyle:'short'}).format(new Date(d.updatedAt));
  $('#villageDashboardStatus').textContent=stale?t('Showing the last saved public summary. Reconnect to refresh.','చివరిగా సేవ్ చేసిన ప్రజా వివరాలు చూపిస్తున్నాం. తాజా వివరాల కోసం ఇంటర్నెట్‌కు కనెక్ట్ అవ్వండి.'):t('Public summary only. No private resident or complaint details are shown.','ప్రజా సమగ్ర వివరాలు మాత్రమే. వ్యక్తిగత లేదా ప్రైవేట్ ఫిర్యాదు వివరాలు చూపించబడవు.');
 }
