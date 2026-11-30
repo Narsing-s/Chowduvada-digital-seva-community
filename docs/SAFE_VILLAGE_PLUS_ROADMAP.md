@@ -81,3 +81,14 @@ No placeholder village contacts, fabricated budgets, fake events, sample complai
 - Additive database migrations recorded under `supabase/migrations/`.
 
 The directory and milestone admin controls are shown only after the existing `is_village_admin` RPC confirms administrator access. No public placeholder listings or event records were seeded.
+
+
+## Smart Village Suite implementation
+
+- Added an isolated bilingual service guide that maps common Telugu/English questions to the existing service centre, resident account, events and verified Key Contacts sections. It is a deterministic offline guide, not a hosted generative AI service.
+- Added browser voice input when SpeechRecognition is supported; typed search remains available on unsupported browsers.
+- Added a published-project explorer with search, status filters, refresh and public CSV export.
+- Project budgets remain itemised by active project; completed project budgets are not displayed; no aggregate village budget is calculated.
+- Public explorer reads only `development_projects` rows with `published=true`. It does not read resident data or write to Supabase.
+- No schema changes, new permissions, fake records or production secrets were introduced.
+- The module is independently styled, bilingual, responsive, PWA-cached and included in static validation and Pages deployment.
