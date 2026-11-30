@@ -13,6 +13,8 @@ const villagePlusExperience = read('village-plus-experience.js');
 const allServices = read('all-services.js');
 const serviceEmailMigration = read('supabase/migrations/20261130060155_all_services_email_notifications.sql');
 const serviceEmailFunction = read('supabase/functions/notify-service-request/index.ts');
+const villageServiceMigration = read('supabase/migrations/20261130061500_village_service_request_centre.sql');
+const villageServiceFunction = read('supabase/functions/notify-village-service-request/index.ts');
 const adminFallback = read('admin-workspace-fallback-v37.js');
 const appSource = read('app.js');
 const villagePlusMigration = read('supabase/migrations/20261129162834_village_plus_additive_features.sql');
@@ -55,7 +57,7 @@ const checks = [
   ['All Services hub contains 12 service cards', (html.match(/data-service-card/g) || []).length === 12],
   ['All Services search and category filters are wired', html.includes('id="allServicesSearch"') && allServices.includes("addEventListener('input'") && allServices.includes('data-service-filter')],
   ['All Services script is deployed and cached', html.includes('all-services.js') && sw.includes('./all-services.js') && sw.includes("'all-services.js'") && workflow.includes('all-services.js')],
-  ['Service request email function enforces authentication and admin authorization', serviceEmailFunction.includes('auth.getUser()') && serviceEmailFunction.includes('is_village_admin')],
+  ['Service request email function enforces authentication and admin authorization', serviceEmailFunction.includes('auth.getUser()') && villageServiceFunction.includes('is_village_admin')],
   ['Service email delivery is idempotent and private', serviceEmailFunction.includes('service_email_delivery') && serviceEmailMigration.includes('enable row level security') && serviceEmailMigration.includes('unique(entity_type, record_id, event_key)')],
   ['Marketplace review history retains rejected submissions', villagePlus.includes("review_status:'rejected'") && villagePlus.includes("eq('review_status','rejected')")],
   ['Portal-managed community submissions request email notifications', villagePlus.includes("sendServiceEmail('directory'") && villagePlus.includes("sendServiceEmail('event'") && app.includes("entity_type:'suggestion'")],
@@ -78,7 +80,15 @@ const checks = [
   ['directory requires explicit publication consent', html.includes('name="consent_public_contact"') && villagePlus.includes("consent_public_contact:d.get('consent_public_contact')==='on'")],
   ['new feature tables enable row level security', villagePlusMigration.includes('enable row level security') && villagePlusMigration.includes('private.is_admin()')],
   ['notice and event publication create private resident notifications', noticeMigration.includes('notify_published_village_content') && noticeMigration.includes('community_notices') && noticeMigration.includes('event_announcements')],
-  ['notification UI supports all implemented categories', app.includes('event_announcement') && app.includes('community_notice') && app.includes('complaint_update')]
+  ['notification UI supports all implemented categories', app.includes('event_announcement') && app.includes('community_notice') && app.includes('complaint_update')],
+
+  ['Every All Services card opens a dedicated village request form', (html.match(/data-service-open=/g)||[]).length===12 && allServices.includes('function openModal(key)') && allServices.includes('renderServiceFields(key)')],
+  ['Village service requests have resident ownership and admin-only update policies', villageServiceMigration.includes('village_service_requests') && villageServiceMigration.includes('auth.uid()=user_id') && villageServiceMigration.includes('is_village_admin()=true')],
+  ['Service request centre stores service-specific fields and private email delivery state', villageServiceMigration.includes('service_details jsonb') && villageServiceMigration.includes('village_service_request_email_delivery') && villageServiceMigration.includes('unique(event_key)')],
+  ['Residents can track their own village service requests', html.includes('id="villageServiceMyRequestsList"') && allServices.includes("eq('user_id',currentUser.id)")],
+  ['Admin has a separate service request management panel', html.includes('data-admin-tab="service-requests"') && html.includes('data-admin-panel="service-requests"') && allServices.includes('Save update & notify resident')],
+  ['Service email includes service-specific details and excludes private admin notes', villageServiceFunction.includes('service_details') && !villageServiceFunction.includes('request.admin_note')],
+  ['Service request email function validates resident ownership or village admin role', villageServiceFunction.includes('auth.getUser(token)') && villageServiceFunction.includes('is_village_admin')],
 ];
 
 for (const [name, passed] of checks) console.log((passed ? 'PASS ' : 'FAIL ') + name);
