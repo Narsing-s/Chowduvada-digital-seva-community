@@ -26,7 +26,7 @@ function render(d,stale=false){
 async function refresh(){
  const b=$('#villageDashboardRefresh');b.disabled=true;b.textContent=t('Refreshing…','నవీకరిస్తోంది…');const now=new Date().toISOString();
  const [p,s,n,e,v]=await Promise.all([
- db.from('development_projects').select('id,status,category,budget_amount,updated_at').eq('published',true).order('updated_at',{ascending:false}).limit(500),
+ db.from('development_projects').select('id,title,status,category,budget_amount,updated_at').eq('published',true).order('updated_at',{ascending:false}).limit(500),
  db.from('public_services').select('id',{count:'exact',head:true}).eq('published',true),
  db.from('public_notices').select('id',{count:'exact',head:true}).eq('published',true).or('and(starts_at.is.null,expires_at.is.null),and(starts_at.is.null,expires_at.gte.'+now+'),and(starts_at.lte.'+now+',expires_at.is.null),and(starts_at.lte.'+now+',expires_at.gte.'+now+')'),
  db.from('village_events').select('id',{count:'exact',head:true}).eq('published',true).gte('starts_at',now),
@@ -40,7 +40,7 @@ async function adminReport(){
  const b=$('#adminVillageReportBtn'),note=$('#adminVillageReportFeedback');b.disabled=true;
  try{
   const role=await db.rpc('is_village_admin');if(role.error||role.data!==true)throw Error(t('Administrator access is required.','అడ్మిన్ అనుమతి అవసరం.'));
-  const [c,p,r]=await Promise.all([db.from('complaints').select('status,category,priority,submitted_at').limit(5000),db.from('development_projects').select('status,budget_amount,published').limit(2000),db.from('complaint_feedback').select('rating').limit(5000)]);
+  const [c,p,r]=await Promise.all([db.from('complaints').select('status,category,priority,submitted_at').limit(5000),db.from('development_projects').select('title,status,budget_amount,published').limit(2000),db.from('complaint_feedback').select('rating').limit(5000)]);
   const bad=[c,p,r].find(x=>x.error);if(bad)throw Error(bad.error.message);
   const cases=c.data||[],projects=p.data||[],ratings=r.data||[],rows=[['Section','Metric','Count / Value'],['Complaints','Total',cases.length]];
   for(const s of ['submitted','under_review','in_progress','waiting_for_resident','resolved','closed','rejected'])rows.push(['Complaints',s,cases.filter(x=>x.status===s).length]);
