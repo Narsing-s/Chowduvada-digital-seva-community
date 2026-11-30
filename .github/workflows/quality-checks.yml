@@ -30,6 +30,7 @@ jobs:
           node --input-type=module --check < village-plus.js
           node --check service-worker.js
           node --check all-services.js
+          node --check all-services.js
           node --check scripts/validate-static-site.mjs
       - name: Run portal regression checks
         run: node scripts/validate-static-site.mjs
