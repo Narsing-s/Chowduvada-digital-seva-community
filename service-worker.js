@@ -1,4 +1,4 @@
-const CACHE='chowduvada-shell-v53';
+const CACHE='chowduvada-shell-v54';
 const SUPABASE_MODULE='https://esm.sh/@supabase/supabase-js@2.86.0?bundle';
 const SHELL=['./','./index.html','./styles.css','./app-v41.js','./advanced.js','./advanced.css','./complaint-upgrade.css','./village-plus.js','./village-plus.css','./village-plus-experience.js','./village-plus-experience.css','./all-services.js','./admin-workspace-fallback-v37.js','./manifest.webmanifest','./icon.svg','./privacy.html','./terms.html'];
 const STATIC_FILES=new Set(['index.html','styles.css','app-v41.js','advanced.js','advanced.css','complaint-upgrade.css','village-plus.js','village-plus.css','village-plus-experience.js','village-plus-experience.css','all-services.js','admin-workspace-fallback-v37.js','manifest.webmanifest','icon.svg','privacy.html','terms.html']);
