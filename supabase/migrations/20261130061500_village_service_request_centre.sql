@@ -26,7 +26,7 @@ create index if not exists village_service_requests_user_created_idx on public.v
 create index if not exists village_service_requests_status_created_idx on public.village_service_requests(status,created_at desc);
 alter table public.village_service_requests enable row level security;
 drop policy if exists "Residents create their own village service requests" on public.village_service_requests;
-create policy "Residents create their own village service requests" on public.village_service_requests for insert to authenticated with check (auth.uid()=user_id);
+create policy "Residents create their own village service requests" on public.village_service_requests for insert to authenticated with check (auth.uid()=user_id and lower(contact_email)=lower(coalesce(auth.jwt()->>'email','')) and status='submitted' and admin_note is null and public_update is null and assigned_to is null);
 drop policy if exists "Residents view their own village service requests" on public.village_service_requests;
 create policy "Residents view their own village service requests" on public.village_service_requests for select to authenticated using (auth.uid()=user_id or public.is_village_admin()=true);
 drop policy if exists "Village admins update service requests" on public.village_service_requests;
