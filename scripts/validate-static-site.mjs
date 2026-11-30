@@ -53,6 +53,7 @@ const checks = [
   ['Village Plus personal tools panel is independently navigable', html.includes('id="village-tools"') && app.includes("'village-tools'")],
   ['Village Plus search excludes private complaint and account panels', villagePlusExperience.includes('PUBLIC_PANELS') && !villagePlusExperience.includes("'complaints'") && !villagePlusExperience.includes("'account'")],
   ['Village Plus personal settings remain browser-local', villagePlusExperience.includes('localStorage') && villagePlusExperience.includes('chowduvada-village-plus-settings-v1')],
+  ['Village Plus initializer targets its actual panel and cannot silently skip controls', villagePlusExperience.includes("const root=()=>$('#village-tools')") && html.includes('id="village-tools"')],
   ['Village Plus install and offline status controls exist', html.includes('id="vpInstallApp"') && html.includes('id="vpNetworkStatus"') && villagePlusExperience.includes('beforeinstallprompt')],
   ['Village Plus experience assets included in PWA cache and deployment', sw.includes('./village-plus-experience.js') && sw.includes('./village-plus-experience.css') && workflow.includes('village-plus-experience.js') && workflow.includes('village-plus-experience.css')],
 
