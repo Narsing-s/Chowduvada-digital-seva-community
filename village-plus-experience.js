@@ -16,7 +16,7 @@
  const tr=(en,te)=>isTe()?te:en;
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const persist=()=>{try{localStorage.setItem(STORAGE,JSON.stringify(settings))}catch{}};
- const root=()=>$('#villagePlusTools');
+ const root=()=>$('#village-tools');
  const allowedId=id=>PUBLIC_PANELS.includes(id);
  function publicSections(){
   return PUBLIC_PANELS.map(id=>$('#'+CSS.escape(id))).filter(Boolean);
