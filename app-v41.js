@@ -82,7 +82,7 @@ function showEmpty(selector, message) {
   if (el) el.innerHTML = '<div class="empty-state">' + esc(message) + '</div>';
 }
 function setCommunityPanelFromHash(){
-  const allowed=new Set(['dashboard','about','services','complaints','development','updates','events','discover','account','connect','notification-preferences','project-milestones','community-directory','village-tools']);
+  const allowed=new Set(['dashboard','about','services','key-contacts','complaints','development','updates','events','discover','account','connect','notification-preferences','project-milestones','community-directory','village-tools']);
   const requested=(window.location.hash||'').slice(1);
   const panel=allowed.has(requested)?requested:'dashboard';
   document.querySelectorAll('main#home > section').forEach(section=>{
