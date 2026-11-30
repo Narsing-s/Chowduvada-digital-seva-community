@@ -35,6 +35,7 @@ jobs:
           node --check app-v40.js
           node --check app-v41.js
           node --check service-worker.js
+          node --check all-services.js
           node --check admin-workspace-fallback-v37.js
           node --check scripts/validate-static-site.mjs
           node scripts/validate-static-site.mjs
@@ -42,12 +43,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp index.html styles.css app.js app-v38.js app-v40.js app-v41.js advanced.js advanced.css complaint-upgrade.css village-plus.js village-plus.css village-plus-experience.js village-plus-experience.css admin-workspace-fallback-v37.js privacy.html terms.html manifest.webmanifest service-worker.js icon.svg dist/
+          cp index.html styles.css app.js app-v38.js app-v40.js app-v41.js advanced.js advanced.css complaint-upgrade.css village-plus.js village-plus.css village-plus-experience.js village-plus-experience.css all-services.js admin-workspace-fallback-v37.js privacy.html terms.html manifest.webmanifest service-worker.js icon.svg dist/
           test -s dist/index.html
           test -s dist/village-plus.js
           test -s dist/village-plus.css
           test -s dist/village-plus-experience.js
           test -s dist/village-plus-experience.css
+          test -s dist/all-services.js
           test -s dist/app-v38.js
           test -s dist/app-v40.js
           test -s dist/app-v41.js
