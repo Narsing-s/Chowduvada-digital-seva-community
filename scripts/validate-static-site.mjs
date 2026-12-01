@@ -26,6 +26,8 @@ const civicWorkflows = read('civic-workflows.js');
 const civicMigration = read('supabase/migrations/20261201140000_civic_tenders_and_gram_sabha.sql');
 const civicIndexMigration = read('supabase/migrations/20261201150000_civic_workflow_indexes_and_policy_tuning.sql');
 const awardMigration = read('supabase/migrations/20261201160000_serialize_project_tender_awards.sql');
+const tenderApprovalMigration = read('supabase/migrations/20261201180000_tender_approval_and_email.sql');
+const tenderEmailFunction = read('supabase/functions/notify-project-tender/index.ts');
 const privacy = read('privacy.html');
 const terms = read('terms.html');
 const serviceWorkerCacheVersion = Number(sw.match(/const CACHE='chowduvada-shell-v(\d+)'/)?.[1] || 0);
@@ -113,7 +115,10 @@ checks.push(
   ['Project explorer reads published records only', smartVillageSuite.includes("from('development_projects').select('*').eq('published',true)")],
   ['Project transparency avoids combined budgets and hides completed project budgets', smartVillageSuite.includes('Current project budget') && smartVillageSuite.includes('completed?null:p.budget_amount') && !smartVillageSuite.includes('reduce((sum,p)=>sum+Number(p.budget_amount')],
   ['Smart Village public exports exclude resident personal data', smartVillageSuite.includes('chowduvada-published-projects-') && !smartVillageSuite.includes('contact_phone') && !smartVillageSuite.includes('applicant_name')],
-  ['Dedicated civic workflows are loaded, cached and deployed', html.includes('civic-workflows.js?v=4') && sw.includes('./civic-workflows.js') && workflow.includes('civic-workflows.js')],
+  ['Dedicated civic workflows are loaded, cached and deployed', html.includes('civic-workflows.js?v=5') && sw.includes('./civic-workflows.js') && workflow.includes('civic-workflows.js')],
+  ['Current project budgets render as separate project-wise table rows', app.includes('project-budget-register') && app.includes('project-budget-table') && app.includes('budgetRows.map')],
+  ['Tender proposals require explicit administrator approval before award', civicWorkflows.includes('value="approved"') && civicWorkflows.includes('Approve proposal') && tenderApprovalMigration.includes("tender_row.status <> 'approved'")],
+  ['Tender submission and status changes invoke contractor email notifications', civicWorkflows.includes("functions.invoke('notify-project-tender'") && civicWorkflows.includes('sendTenderEmail') && tenderEmailFunction.includes('project_tender_email_delivery')],
   ['Announcements are admin-published and resident read-only', civicWorkflows.includes("from('public_notices')") && civicWorkflows.includes(".eq('published',true)") && !civicWorkflows.includes("from('public_notices').insert")],
   ['Contractor tender submissions enforce project budgets and deadlines', civicMigration.includes('validate_project_tender_budget') && civicMigration.includes('new.proposed_amount>project_row.budget_amount') && civicWorkflows.includes('amount>Number(project.budget_amount)')],
   ['Tender awards are administrator-only and close competing bids', civicMigration.includes('award_project_tender') && civicMigration.includes('public.is_village_admin()') && civicMigration.includes("set status='rejected'") && civicWorkflows.includes("rpc('award_project_tender'")],
