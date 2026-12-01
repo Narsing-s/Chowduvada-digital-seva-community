@@ -33,7 +33,7 @@ const terms = read('terms.html');
 const serviceWorkerCacheVersion = Number(sw.match(/const CACHE='chowduvada-shell-v(\d+)'/)?.[1] || 0);
 
 const checks = [
-  ['legacy app-v41 interface is active without the citizen overlay', html.includes('src="app-v41.js"') && !html.includes('citizen-app.js') && !html.includes('citizen-app.css')],
+  ['legacy app-v41 interface is active without the citizen overlay', /src="app-v41\.js(?:\?[^\"]*)?"/.test(html) && !html.includes('citizen-app.js') && !html.includes('citizen-app.css')],
   ['resident accessibility controls use device-local preferences', citizenApp.includes('chowduvada-accessibility-v1') && citizenApp.includes('localStorage.setItem(ACCESS_KEY')],
   ['resident skip link and keyboard focus styling exist', citizenApp.includes('citizenSkipLink') && citizenCss.includes('.citizen-skip-link:focus')],
   ['high contrast, larger text and reduced motion controls are wired', citizenApp.includes('data-display-pref="largeText"') && citizenApp.includes('data-display-pref="highContrast"') && citizenApp.includes('data-display-pref="reducedMotion"') && citizenCss.includes('citizen-reduced-motion')],
@@ -56,7 +56,7 @@ const checks = [
   ['service worker does not cache arbitrary same-origin GETs', sw.includes('Never cache same-origin API, auth, form') && !/caches\.open\(CACHE\).*cache\.put\(request,copy\).*\n\s*\}\)\)\);/.test(sw)],
   ['service worker cache version is upgraded', serviceWorkerCacheVersion > 40],
   ['application startup does not wait on cache cleanup', !/^if\(window\.__portalFreshStart\) await/m.test(app)],
-  ['index loads the non-blocking app entrypoint', html.includes('src="app-v41.js"')],
+  ['index loads the non-blocking app entrypoint', /type="module"\s+src="app-v41\.js(?:\?[^\"]*)?"/.test(html)],
   ['service worker shell includes the non-blocking app entrypoint', sw.includes('./app-v41.js')],
   ['complaint history and delete handlers use direct DOM collections', app.includes("Array.from(document.querySelectorAll('[data-admin-complaint-detail]')).forEach") && app.includes("Array.from(document.querySelectorAll('[data-complaint-delete]')).forEach")],
   ['admin navigation hides every inactive operation', adminFallback.includes('panel.hidden = !active') && !adminFallback.includes('alwaysVisible')],
