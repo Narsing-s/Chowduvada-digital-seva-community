@@ -47,7 +47,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp LICENSE SECURITY.md CONTRIBUTING.md index.html styles.css app.js app-v38.js app-v40.js app-v41.js civic-workflows.js advanced.js advanced.css operations-insights.js operations-insights.css complaint-upgrade.css village-plus.js village-plus.css village-plus-experience.js village-plus-experience.css smart-village-suite.js smart-village-suite.css citizen-app.js citizen-app.css all-services.js admin-workspace-fallback-v37.js privacy.html terms.html manifest.webmanifest service-worker.js icon.svg dist/
+          cp LICENSE SECURITY.md CONTRIBUTING.md index.html styles.css paddy-hut-wallpaper.css app.js app-v38.js app-v40.js app-v41.js civic-workflows.js advanced.js advanced.css operations-insights.js operations-insights.css complaint-upgrade.css village-plus.js village-plus.css village-plus-experience.js village-plus-experience.css smart-village-suite.js smart-village-suite.css citizen-app.js citizen-app.css all-services.js admin-workspace-fallback-v37.js privacy.html terms.html manifest.webmanifest service-worker.js icon.svg dist/
+          mkdir -p dist/assets
+          cp assets/chowduvada-village-icon.webp assets/paddy-hut-animated-wallpaper.svg dist/assets/
+          test -s dist/paddy-hut-wallpaper.css
+          test -s dist/assets/paddy-hut-animated-wallpaper.svg
           test -s dist/index.html
           test -s dist/LICENSE
           test -s dist/SECURITY.md
