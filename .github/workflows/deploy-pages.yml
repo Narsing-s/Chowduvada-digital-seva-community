@@ -39,6 +39,7 @@ jobs:
           node --check app-v41.js
           node --check service-worker.js
           node --check all-services.js
+          node --check civic-workflows.js
           node --check admin-workspace-fallback-v37.js
           node --check scripts/validate-static-site.mjs
           node scripts/validate-static-site.mjs
@@ -46,7 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp LICENSE SECURITY.md CONTRIBUTING.md index.html styles.css app.js app-v38.js app-v40.js app-v41.js advanced.js advanced.css operations-insights.js operations-insights.css complaint-upgrade.css village-plus.js village-plus.css village-plus-experience.js village-plus-experience.css smart-village-suite.js smart-village-suite.css citizen-app.js citizen-app.css all-services.js admin-workspace-fallback-v37.js privacy.html terms.html manifest.webmanifest service-worker.js icon.svg dist/
+          cp LICENSE SECURITY.md CONTRIBUTING.md index.html styles.css app.js app-v38.js app-v40.js app-v41.js civic-workflows.js advanced.js advanced.css operations-insights.js operations-insights.css complaint-upgrade.css village-plus.js village-plus.css village-plus-experience.js village-plus-experience.css smart-village-suite.js smart-village-suite.css citizen-app.js citizen-app.css all-services.js admin-workspace-fallback-v37.js privacy.html terms.html manifest.webmanifest service-worker.js icon.svg dist/
           test -s dist/index.html
           test -s dist/LICENSE
           test -s dist/SECURITY.md
@@ -62,6 +63,7 @@ jobs:
           test -s dist/operations-insights.js
           test -s dist/operations-insights.css
           test -s dist/all-services.js
+          test -s dist/civic-workflows.js
           test -s dist/app-v38.js
           test -s dist/app-v40.js
           test -s dist/app-v41.js
