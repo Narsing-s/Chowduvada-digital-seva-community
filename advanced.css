@@ -4,3 +4,22 @@
 .admin-grid{display:block!important;min-width:0}
 .admin-grid>[data-admin-panel][hidden],.admin-grid>[data-admin-panel].hidden{display:none!important}
 .admin-grid>[data-admin-panel]:not([hidden]):not(.hidden){display:block;min-width:0}
+
+/* Detailed public information panels: additive and responsive. */
+.village-dashboard-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0 22px}
+.village-dashboard-detail-panel,.service-posts-panel{min-width:0;padding:18px;border:1px solid var(--line,#e1e9df);border-radius:14px;background:var(--card,#fff)}
+.village-dashboard-detail-panel:nth-child(3){grid-column:1/-1}
+.village-detail-heading,.service-posts-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.village-detail-heading h3,.service-posts-heading h3{margin:0;color:var(--text,#214b39);font-size:15px}
+.village-detail-heading a{font-size:11px;font-weight:700;color:var(--accent,#315f43);text-decoration:none;white-space:nowrap}
+.village-detail-list,.service-posts-list{display:grid;gap:10px}
+.village-detail-item,.service-post-card{padding:13px;border:1px solid var(--line,#e6ece3);border-radius:10px;background:var(--surface,#f9fbf7);min-width:0}
+.village-detail-item small,.service-post-card small{display:block;color:var(--muted,#788578);font-size:10px;line-height:1.5}
+.village-detail-item b,.service-post-card h4{display:block;color:var(--text,#214b39);font-size:13px;margin:4px 0}
+.village-detail-item p,.service-post-card p{margin:5px 0 0;color:var(--muted,#68776b);font-size:11px;line-height:1.7;white-space:pre-line;overflow-wrap:anywhere}
+.service-posts-panel{margin:22px 0}
+.service-posts-heading p{margin:6px 0 0;color:var(--muted,#68776b);font-size:11px;line-height:1.6}
+.service-posts-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+.service-post-card .post-category{display:inline-flex;width:max-content;padding:4px 8px;border-radius:20px;background:#eaf1e6;color:#315f43;font-size:9px;font-weight:800}
+.service-post-card .post-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+@media(max-width:650px){.village-dashboard-details,.service-posts-list{grid-template-columns:1fr}.village-dashboard-detail-panel:nth-child(3){grid-column:auto}.village-dashboard-detail-panel,.service-posts-panel{padding:14px}.village-detail-heading{align-items:center}}
