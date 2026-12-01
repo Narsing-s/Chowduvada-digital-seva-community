@@ -531,3 +531,13 @@ body.vp-dark .all-services-tools,body.vp-dark .all-services-note{background:#203
  .project-budget-table th,.project-budget-table td{padding:11px 8px;font-size:10px}
  .project-budget-table .project-budget-amount{font-size:11px}
 }
+
+
+/* Dashboard current-project budget table */
+.village-budget-table-wrap{width:100%;overflow-x:auto;border:1px solid #e5eadf;border-radius:8px;background:#fff}
+.village-budget-table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:left}
+.village-budget-table th{padding:8px 6px;background:#f0f4eb;color:#52694c;font-size:9px;line-height:1.35;text-transform:uppercase;letter-spacing:.025em;vertical-align:bottom}
+.village-budget-table td{padding:9px 6px;border-top:1px solid #edf0e9;color:#405246;font-size:10px;line-height:1.45;overflow-wrap:anywhere;vertical-align:top}
+.village-budget-table th:first-child{width:42%}.village-budget-table th:nth-child(2){width:23%}.village-budget-table th:nth-child(3){width:35%;text-align:right}
+.village-budget-table td:last-child{text-align:right}.village-budget-table td b{color:#244f39;font-weight:700}.village-budget-table .village-budget-amount{font-weight:800;font-variant-numeric:tabular-nums;white-space:normal;color:#244f39}
+@media(max-width:600px){.village-budget-table th,.village-budget-table td{padding:8px 5px;font-size:9px}.village-budget-table th:first-child{width:39%}.village-budget-table th:nth-child(2){width:25%}.village-budget-table th:nth-child(3){width:36%}}
