@@ -14,7 +14,7 @@ const checks = [
   ["backup checker uses read-only Supabase backup listing", backup.includes("/database/backups") && !backup.includes("restore-pitr") && !backup.includes("POST")],
   ["backup checker verifies completed backup freshness", backup.includes('item.status === "COMPLETED"') && backup.includes("ageHours > 36")],
   ["backup check has scheduled workflow", backupWorkflow.includes('cron: "43 2 * * *"') && backupWorkflow.includes("SUPABASE_ACCESS_TOKEN") && backupWorkflow.includes("SUPABASE_PROJECT_REF")],
-  ["escalation scheduler skips safely until secrets are configured", escalationWorkflow.includes("COMPLAINT_ESCALATION_FUNCTION_URL") && escalationWorkflow.includes("COMPLAINT_ESCALATION_CRON_SECRET") && escalationWorkflow.includes("::notice::")),
+  ["escalation scheduler skips safely until secrets are configured", escalationWorkflow.includes("COMPLAINT_ESCALATION_FUNCTION_URL") && escalationWorkflow.includes("COMPLAINT_ESCALATION_CRON_SECRET") && escalationWorkflow.includes("::notice::")],
 ];
 let failed = 0;
 for (const [name, ok] of checks) { console.log(`${ok ? "PASS" : "FAIL"} ${name}`); if (!ok) failed++; }
