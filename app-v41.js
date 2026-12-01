@@ -381,11 +381,11 @@ async function submitEventRegistration(form){
   if(!Number.isInteger(attendeeCount)||attendeeCount<1||attendeeCount>20)return feedback('.form-feedback','Enter between 1 and 20 attendees.',true);
   const submit=$('button[type="submit"]',form);submit.disabled=true;
   const {data:existing,error:lookupError}=await supabase.from('event_registrations').select('id').eq('event_id',eventId).eq('user_id',currentUser.id).eq('status','registered').maybeSingle();
-  if(lookupError){submit.disabled=false;return feedback('.form-feedback','Could not check your registration. Please try again.',true);}
+  if(lookupError){submit.disabled=false;const status=$('.form-feedback',form);if(status){status.textContent='Could not check your registration. Please try again.';status.classList.add('error');}return;}
   if(existing){submit.disabled=false;await loadPublicContent();return;}
   const {error}=await supabase.from('event_registrations').insert({event_id:eventId,user_id:currentUser.id,attendee_count:attendeeCount,note:form.elements.note.value.trim()||null,status:'registered'});
-  if(error){submit.disabled=false;return feedback('.form-feedback',error.message||'Registration could not be saved. Please try again.',true);}
-  feedback('.form-feedback','You are registered for this event.');
+  if(error){submit.disabled=false;const status=$('.form-feedback',form);if(status){status.textContent=error.message||'Registration could not be saved. Please try again.';status.classList.add('error');}return;}
+  {const status=$('.form-feedback',form);if(status)status.textContent='You are registered for this event.';}
   await loadPublicContent();
   await loadResidentDashboard();
 }
