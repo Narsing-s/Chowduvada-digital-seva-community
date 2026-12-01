@@ -1,7 +1,7 @@
 const db=window.ChowduvadaSupabase;
 if(!db) throw new Error('The main portal Supabase client is not available.');
 const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const te=()=>document.documentElement.lang==='te',t=(a,b)=>te()?b:a,key='chowduvada-dashboard-cache-v4';
+const te=()=>document.documentElement.lang==='te',t=(a,b)=>te()?b:a,key='chowduvada-dashboard-cache-v5';
 const cache=()=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}};
 const save=v=>{try{localStorage.setItem(key,JSON.stringify(v))}catch(e){console.info('Dashboard cache unavailable',e)}};
 function render(d,stale=false){
@@ -68,13 +68,17 @@ async function adminReport(){
 }
 function showDashboardRecords(view){
  const d=cache();if(!d)return;
- const panel=$('#villageDashboardRecordPanel'),root=$('#villageDashboardRecordList'),title=$('#villageDashboardRecordTitle');if(!panel||!root||!title)return;
+ const workspace=$('#dashboardRecordWorkspaces');if(!workspace)return;
+ const panel=workspace.querySelector('[data-record-panel="'+view+'"]');
+ const root=workspace.querySelector('[data-record-list="'+view+'"]');
+ if(!panel||!root)return;
+ workspace.querySelectorAll('[data-record-panel]').forEach(item=>{item.hidden=true});
  const names={projects:t('Published works','ప్రచురించిన పనులు'),completed:t('Completed works','పూర్తయిన పనులు'),active:t('Active works','జరుగుతున్న పనులు'),services:t('Verified services','నిర్ధారించిన సేవలు'),notices:t('Current notices','ప్రస్తుత ప్రకటనలు'),events:t('Upcoming events','రాబోయే కార్యక్రమాలు'),stories:t('Village stories','గ్రామ విశేషాలు')};
  let rows=[],kind=view;
  if(view==='projects'||view==='completed'||view==='active'){rows=d.projects||[];if(view==='completed')rows=rows.filter(x=>x.status==='completed');if(view==='active')rows=rows.filter(x=>['approved','in_progress'].includes(x.status));kind='projects';}
  else rows=d[view]||[];
  const date=value=>value?new Date(value).toLocaleDateString(te()?'te-IN':'en-IN',{day:'numeric',month:'short',year:'numeric'}):'';
- title.textContent=names[view]||t('Public records','ప్రజా రికార్డులు');
+ const title=panel.querySelector('[data-record-title]');if(title)title.textContent=names[view]||t('Public records','ప్రజా రికార్డులు');
  root.innerHTML=rows.length?rows.map(x=>{
   const heading=x.title||x.service_name||t('Village update','గ్రామ సమాచారం');
   const description=x.description||x.body||x.description_te||x.department||x.data_value||'';
@@ -87,7 +91,7 @@ function showDashboardRecords(view){
  panel.hidden=false;panel.scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function start(){
- $('#villageDashboardRefresh')?.addEventListener('click',refresh);$('#adminVillageReportBtn')?.addEventListener('click',adminReport);$('#villageDashboardMetrics')?.addEventListener('click',event=>{const card=event.target.closest('[data-dashboard-view]');if(card)showDashboardRecords(card.dataset.dashboardView)});$('#villageDashboardRecordClose')?.addEventListener('click',()=>{const panel=$('#villageDashboardRecordPanel');if(panel)panel.hidden=true});await refresh();
+ $('#villageDashboardRefresh')?.addEventListener('click',refresh);$('#adminVillageReportBtn')?.addEventListener('click',adminReport);$('#villageDashboardMetrics')?.addEventListener('click',event=>{const card=event.target.closest('[data-dashboard-view]');if(card)showDashboardRecords(card.dataset.dashboardView)});$('#dashboardRecordWorkspaces')?.addEventListener('click',event=>{if(event.target.closest('[data-close-record-panel]')){const panel=event.target.closest('[data-record-panel]');if(panel)panel.hidden=true}});await refresh();
  const setReportAccess=allowed=>{const button=$('#adminVillageReportBtn');if(button)button.hidden=allowed!==true};
  window.addEventListener('chowduvada:auth-state',event=>setReportAccess(event.detail?.isAdmin===true));
  try{const r=await db.rpc('is_village_admin');setReportAccess(!r.error&&r.data===true)}catch{setReportAccess(false)}
