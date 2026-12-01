@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-label="Animated rural paddy field and thatched hut landscape">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#b9d9e5"/><stop offset=".62" stop-color="#e7e9c9"/><stop offset="1" stop-color="#f4e5b9"/></linearGradient>
+ <linearGradient id="field" x2="0" y2="1"><stop stop-color="#8eae63"/><stop offset="1" stop-color="#355f3e"/></linearGradient>
+ <linearGradient id="water" x2="0" y2="1"><stop stop-color="#a8c6a0"/><stop offset="1" stop-color="#5b8766"/></linearGradient>
+ <linearGradient id="thatch" x2="0" y2="1"><stop stop-color="#c98a4c"/><stop offset="1" stop-color="#875033"/></linearGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="18"/></filter>
+ </defs>
+ <rect width="1600" height="1000" fill="url(#sky)"/>
+ <circle cx="1240" cy="190" r="92" fill="#f5d98c" opacity=".72"/>
+ <circle cx="1240" cy="190" r="135" fill="#f5d98c" opacity=".18" filter="url(#soft)"/>
+ <g fill="#fff" opacity=".62">
+  <g><ellipse cx="300" cy="170" rx="110" ry="28"/><ellipse cx="355" cy="150" rx="62" ry="38"/><ellipse cx="405" cy="171" rx="80" ry="24"/><animateTransform attributeName="transform" type="translate" values="-50 0;70 0;-50 0" dur="54s" repeatCount="indefinite"/></g>
+  <g><ellipse cx="1000" cy="285" rx="90" ry="22"/><ellipse cx="1040" cy="268" rx="52" ry="31"/><ellipse cx="1090" cy="285" rx="65" ry="20"/><animateTransform attributeName="transform" type="translate" values="60 0;-60 0;60 0" dur="68s" repeatCount="indefinite"/></g>
+ </g>
+ <path d="M0 540 Q190 390 380 500 T760 480 T1160 455 T1600 500 V1000 H0Z" fill="#91ad83"/>
+ <path d="M0 600 Q240 430 490 570 T960 535 T1600 560 V1000 H0Z" fill="#6f966e"/>
+ <g opacity=".8" fill="#476e4e"><path d="M0 575 Q170 485 330 580 Q160 550 0 650Z"/><path d="M1050 540 Q1320 420 1600 560 Q1330 520 1050 620Z"/></g>
+ <!-- distant palms -->
+ <g stroke="#456c4b" stroke-width="13" stroke-linecap="round" fill="none">
+  <path d="M230 520 Q220 390 240 300"/><path d="M1380 525 Q1390 385 1370 285"/>
+ </g>
+ <g fill="#3f704d">
+  <path d="M240 305 Q155 260 130 310 Q195 302 238 320 Q155 320 170 365 Q220 337 245 326 Q210 375 245 390 Q260 345 255 322 Q300 370 330 340 Q294 315 255 315 Q325 290 300 260 Q265 280 246 305 Q270 240 240 220 Q220 265 240 305Z"/>
+  <path d="M1370 290 Q1285 245 1260 295 Q1325 287 1368 305 Q1285 305 1300 350 Q1350 322 1375 311 Q1340 360 1375 375 Q1390 330 1385 307 Q1430 355 1460 325 Q1424 300 1385 300 Q1455 275 1430 245 Q1395 265 1376 290 Q1400 225 1370 205 Q1350 250 1370 290Z"/>
+ </g>
+ <!-- paddy field terraces -->
+ <path d="M0 650 Q360 560 700 650 T1600 640 V1000 H0Z" fill="url(#field)"/>
+ <path d="M0 720 Q370 610 770 725 T1600 700" fill="none" stroke="#c2d38c" stroke-width="8" opacity=".55"/>
+ <path d="M0 810 Q360 700 770 820 T1600 790" fill="none" stroke="#c2d38c" stroke-width="7" opacity=".48"/>
+ <path d="M0 905 Q360 790 770 910 T1600 880" fill="none" stroke="#c2d38c" stroke-width="6" opacity=".4"/>
+ <path d="M0 690 Q400 600 780 700 T1600 680 V1000 H0Z" fill="url(#water)" opacity=".34"/>
+ <!-- hut -->
+ <g transform="translate(630 420)">
+  <ellipse cx="180" cy="245" rx="240" ry="34" fill="#345b3e" opacity=".22"/>
+  <path d="M40 125 L180 8 L340 125 L320 150 L60 150Z" fill="url(#thatch)" stroke="#74462f" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M55 118 Q180 20 325 118 M72 130 Q180 45 308 130 M95 139 Q180 70 286 139" fill="none" stroke="#e0b16b" stroke-width="7" opacity=".7"/>
+  <rect x="83" y="128" width="195" height="115" rx="4" fill="#d8c49a" stroke="#78543a" stroke-width="7"/>
+  <path d="M153 243 V174 Q180 145 208 174 V243Z" fill="#563d2d"/>
+  <rect x="104" y="157" width="36" height="40" fill="#8aab86" stroke="#79553b" stroke-width="6"/>
+  <path d="M180 14 L180 -2" stroke="#78513a" stroke-width="9"/>
+  <path d="M45 127 L180 14 L335 127" fill="none" stroke="#e4b86e" stroke-width="8"/>
+ </g>
+ <!-- gentle foreground rice stalks -->
+ <g fill="none" stroke="#d1d98b" stroke-width="8" stroke-linecap="round">
+  <g><path d="M160 1000 Q145 875 195 790"/><path d="M195 790 q-35 -28 -45 -65 M195 790 q12 -38 44 -54 M195 790 q-5 -42 4 -72"/><animateTransform attributeName="transform" type="rotate" values="-2 160 1000;2 160 1000;-2 160 1000" dur="5.5s" repeatCount="indefinite"/></g>
+  <g><path d="M1420 1000 Q1450 865 1390 775"/><path d="M1390 775 q-30 -30 -55 -42 M1390 775 q12 -38 44 -58 M1390 775 q-3 -40 -25 -65"/><animateTransform attributeName="transform" type="rotate" values="2 1420 1000;-2 1420 1000;2 1420 1000" dur="6.5s" repeatCount="indefinite"/></g>
+  <g><path d="M390 1000 Q420 900 380 835"/><path d="M380 835 q-24 -22 -42 -55 M380 835 q25 -22 42 -48"/><animateTransform attributeName="transform" type="rotate" values="-1 390 1000;2 390 1000;-1 390 1000" dur="7s" repeatCount="indefinite"/></g>
+ </g>
+ <g fill="#e2d995" opacity=".8"><path d="M150 835q-22 -20 -25 -48q34 13 25 48Z"/><path d="M200 820q15 -32 45 -39q-5 35 -45 39Z"/><path d="M1360 820q-28 -18 -32 -45q35 10 32 45Z"/><path d="M1415 810q18 -30 48 -34q-9 34 -48 34Z"/></g>
+ <!-- subtle field reflections -->
+ <g stroke="#d6e3ae" stroke-width="3" opacity=".45"><path d="M650 760h170"/><path d="M940 845h210"/><path d="M250 910h120"/><path d="M1180 710h140"/></g>
+</svg>
