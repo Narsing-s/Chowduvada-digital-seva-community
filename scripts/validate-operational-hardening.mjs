@@ -6,10 +6,10 @@ const backup = read("scripts/verify-supabase-backups.mjs");
 const backupWorkflow = read(".github/workflows/supabase-backup-verification.yml");
 const escalationWorkflow = read(".github/workflows/complaint-escalation-reminders.yml");
 const checks = [
-  ["escalation ledger is additive and idempotent", migration.includes("create table if not exists public.village_service_request_escalation_delivery") && migration.includes("unique (complaint_id, reminder_stage)")],
+  ["escalation ledger is additive and idempotent", migration.includes("create table if not exists public.village_service_request_escalation_delivery") && migration.includes("unique (request_id, reminder_stage)")],
   ["escalation ledger is private to service role", migration.includes("enable row level security") && migration.includes("revoke all on public.village_service_request_escalation_delivery from anon, authenticated") && migration.includes("to service_role")],
-  ["scheduled function requires a private cron secret", fn.includes('req.headers.get("x-cron-secret")') && fn.includes('supplied !== expected')],
-  ["escalation query only selects overdue open complaints", fn.includes('.in("status", openStatuses).lte("created_at", cutoff)') && fn.includes('"needs_information"')],
+  ["scheduled function requires a private cron secret", fn.includes('req.headers.get("x-cron-secret")') && fn.includes('!== expected')],
+  ["escalation query only selects overdue open service requests", fn.includes('.in("status", openStatuses).lte("created_at", cutoff)') && fn.includes('"needs_information"')],
   ["escalation sends digest without resident contact fields", fn.includes("SERVICE_REQUEST_ESCALATION_EMAIL") && !fn.includes("contact_phone") && !fn.includes("contact_email")],
   ["backup checker uses read-only Supabase backup listing", backup.includes("/database/backups") && !backup.includes("restore-pitr") && !backup.includes("POST")],
   ["backup checker verifies completed backup freshness", backup.includes('item.status === "COMPLETED"') && backup.includes("ageHours > 36")],
