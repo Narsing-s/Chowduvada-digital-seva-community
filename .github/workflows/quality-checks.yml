@@ -34,5 +34,6 @@ jobs:
           node --check citizen-app.js
           node --check scripts/validate-static-site.mjs
           node --check scripts/smoke-test-deployed-site.mjs
+          node --check scripts/verify-supabase-backups.mjs
       - name: Run portal regression checks
         run: node scripts/validate-static-site.mjs
