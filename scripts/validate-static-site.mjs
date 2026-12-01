@@ -27,7 +27,7 @@ const terms = read('terms.html');
 const serviceWorkerCacheVersion = Number(sw.match(/const CACHE='chowduvada-shell-v(\d+)'/)?.[1] || 0);
 
 const checks = [
-  ['citizen accessibility controls are loaded and cached', html.includes('citizen-app.js?v=3') && sw.includes('./citizen-app.js') && workflow.includes('citizen-app.js')],
+  ['legacy app-v41 interface is active without the citizen overlay', html.includes('src="app-v41.js"') && !html.includes('citizen-app.js') && !html.includes('citizen-app.css')],
   ['resident accessibility controls use device-local preferences', citizenApp.includes('chowduvada-accessibility-v1') && citizenApp.includes('localStorage.setItem(ACCESS_KEY')],
   ['resident skip link and keyboard focus styling exist', citizenApp.includes('citizenSkipLink') && citizenCss.includes('.citizen-skip-link:focus')],
   ['high contrast, larger text and reduced motion controls are wired', citizenApp.includes('data-display-pref="largeText"') && citizenApp.includes('data-display-pref="highContrast"') && citizenApp.includes('data-display-pref="reducedMotion"') && citizenCss.includes('citizen-reduced-motion')],
@@ -104,7 +104,7 @@ const checks = [
 checks.push(
   ['Chowduvada village identity is used in header, footer and sign-in', html.includes('assets/chowduvada-village-icon.webp') && html.includes('చౌడువాడ గ్రామం') && html.includes('auth-village-banner') && (html.split('<b>చౌడువాడ</b>').length - 1) === 2],
   ['Village identity image is cached and registered as a PWA icon', sw.includes('chowduvada-village-icon.webp') && manifest.icons.some(icon => icon.src === 'assets/chowduvada-village-icon.webp')],
-  ['Smart Village Suite assets are loaded and deployed', html.includes('smart-village-suite.js') && html.includes('smart-village-suite.css') && sw.includes('./smart-village-suite.js') && sw.includes('smart-village-suite.css') && workflow.includes('smart-village-suite.js') && workflow.includes('smart-village-suite.css')],
+  ['legacy interface keeps Smart Village overlay disabled', !html.includes('smart-village-suite.js') && !html.includes('smart-village-suite.css') && !sw.includes('smart-village-suite.js') && workflow.includes('smart-village-suite.js')],
   ['Smart Village service guide supports Telugu and English service discovery', smartVillageSuite.includes('serviceMap') && smartVillageSuite.includes('te-IN') && smartVillageSuite.includes('data-service-open=')],
   ['Project explorer reads published records only', smartVillageSuite.includes("from('development_projects').select('*').eq('published',true)")],
   ['Project transparency avoids combined budgets and hides completed project budgets', smartVillageSuite.includes('Current project budget') && smartVillageSuite.includes('completed?null:p.budget_amount') && !smartVillageSuite.includes('reduce((sum,p)=>sum+Number(p.budget_amount')],
