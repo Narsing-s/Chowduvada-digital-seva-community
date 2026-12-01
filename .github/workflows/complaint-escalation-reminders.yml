@@ -1,35 +1,27 @@
-name: Chowduvada complaint escalation reminders
-
+name: Chowduvada service-request escalation reminders
 on:
   schedule:
     - cron: "15 3 * * *"
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
-  group: complaint-escalation-reminders
+  group: service-request-escalation-reminders
   cancel-in-progress: true
-
 jobs:
   send-escalations:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Invoke secured complaint escalation function
+      - name: Invoke secured service-request escalation function
         env:
-          FUNCTION_URL: ${{ secrets.COMPLAINT_ESCALATION_FUNCTION_URL }}
-          CRON_SECRET: ${{ secrets.COMPLAINT_ESCALATION_CRON_SECRET }}
+          FUNCTION_URL: ${{ secrets.SERVICE_REQUEST_ESCALATION_FUNCTION_URL }}
+          CRON_SECRET: ${{ secrets.SERVICE_REQUEST_ESCALATION_CRON_SECRET }}
         run: |
           set -euo pipefail
           if [ -z "$FUNCTION_URL" ] || [ -z "$CRON_SECRET" ]; then
-            echo "::notice::Escalation reminders are not active. Configure COMPLAINT_ESCALATION_FUNCTION_URL and COMPLAINT_ESCALATION_CRON_SECRET after deploying the function."
+            echo "::notice::Reminders are not active. Configure service-request escalation secrets after deploying the Edge Function."
             exit 0
           fi
-          response="$(curl --fail-with-body --silent --show-error --max-time 30 \
-            -X POST "$FUNCTION_URL" \
-            -H "Content-Type: application/json" \
-            -H "x-cron-secret: $CRON_SECRET" \
-            --data '{}')"
+          response="$(curl --fail-with-body --silent --show-error --max-time 30 -X POST "$FUNCTION_URL" -H "Content-Type: application/json" -H "x-cron-secret: $CRON_SECRET" --data '{}')"
           echo "$response"
