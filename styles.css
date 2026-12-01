@@ -501,3 +501,10 @@ body.vp-dark .all-services-tools,body.vp-dark .all-services-note{background:#203
 .project-budget-table td b{color:var(--green)}
 .project-budget-table .project-budget-amount{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;color:#244f39}
 @media(max-width:600px){.project-budget-register{padding:13px}.project-budget-heading h3{font-size:16px}.project-budget-table th,.project-budget-table td{padding:11px 10px}.project-budget-table td{font-size:11px}}
+
+
+.civic-admin-proposal{margin:12px 0;padding:13px;border-radius:10px;background:#f2f6ed;border:1px solid #e2eadb}
+.civic-admin-proposal>b{font-size:11px;color:#315b40}
+.civic-admin-proposal p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.7;color:#425447}
+.civic-actions select{max-width:190px;min-height:40px;border:1px solid var(--line);border-radius:9px;padding:9px;background:var(--input,#fff);color:inherit}
+@media(max-width:620px){.civic-actions select{max-width:100%;width:100%}.civic-actions .civic-btn{flex:1}}
