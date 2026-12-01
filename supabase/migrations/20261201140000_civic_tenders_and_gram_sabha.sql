@@ -63,7 +63,7 @@ drop trigger if exists validate_project_tender_budget on public.project_tenders;
 create trigger validate_project_tender_budget before insert or update of project_id,proposed_amount on public.project_tenders for each row execute function private.validate_project_tender_budget();
 
 create or replace function public.award_project_tender(p_tender_id uuid)
-returns uuid language plpgsql security definer set search_path='' as $$
+returns uuid language plpgsql security invoker set search_path='' as $
 declare tender_row public.project_tenders%rowtype; project_row public.development_projects%rowtype;
 begin
  if coalesce(public.is_village_admin(),false) is not true then raise exception 'Administrator access required.'; end if;
@@ -122,6 +122,7 @@ create table if not exists public.gram_sabha_meetings (
  chaired_by text,
  member_capacity integer not null check(member_capacity between 1 and 10000),
  seats_total integer not null check(seats_total between 1 and 10000),
+ registered_seats integer not null default 0,
  public_registration_allowed boolean not null default true,
  leader_registration_allowed boolean not null default true,
  registration_open boolean not null default true,
@@ -129,7 +130,8 @@ create table if not exists public.gram_sabha_meetings (
  created_by uuid references auth.users(id) on delete set null,
  created_at timestamptz not null default now(),
  updated_at timestamptz not null default now(),
- check(seats_total<=member_capacity)
+ check(seats_total<=member_capacity),
+ check(registered_seats<=seats_total)
 );
 create index if not exists gram_sabha_meetings_public_date_idx on public.gram_sabha_meetings(published,starts_at);
 alter table public.gram_sabha_meetings enable row level security;
@@ -162,41 +164,45 @@ drop policy if exists gram_sabha_registrations_admin_update on public.gram_sabha
 create policy gram_sabha_registrations_admin_update on public.gram_sabha_registrations for update to authenticated using(public.is_village_admin()=true) with check(public.is_village_admin()=true);
 grant select,update on public.gram_sabha_registrations to authenticated;
 
-create or replace function public.register_gram_sabha_seat(p_meeting_id uuid,p_participant_name text,p_participant_type text,p_ward_or_area text,p_seats_requested integer)
-returns uuid language plpgsql security definer set search_path='' as $$
-declare meeting_row public.gram_sabha_meetings%rowtype; occupied integer; new_id uuid;
+create policy gram_sabha_registrations_insert_own on public.gram_sabha_registrations for insert to authenticated with check(
+ user_id=(select auth.uid()) and status='registered'
+ and exists(select 1 from public.gram_sabha_meetings m where m.id=meeting_id and m.published=true and m.registration_open=true and m.starts_at>now()
+  and ((participant_type='public' and m.public_registration_allowed=true) or (participant_type='leader' and m.leader_registration_allowed=true)))
+);
+-- Seat accounting is enforced in a private trigger, not an exposed SECURITY DEFINER RPC.
+create or replace function private.apply_gram_sabha_seat_count()
+returns trigger language plpgsql security definer set search_path='' as $$
+declare meeting_row public.gram_sabha_meetings%rowtype; delta integer:=0;
 begin
- if auth.uid() is null then raise exception 'Please sign in to reserve a Gram Sabha seat.'; end if;
- if char_length(trim(coalesce(p_participant_name,''))) not between 2 and 120 then raise exception 'Enter your full name.'; end if;
- if p_participant_type not in ('public','leader') then raise exception 'Choose public or village leader registration.'; end if;
- if p_seats_requested not between 1 and 5 then raise exception 'You can reserve between 1 and 5 seats.'; end if;
- select * into meeting_row from public.gram_sabha_meetings where id=p_meeting_id and published=true for update;
- if not found or meeting_row.registration_open is distinct from true or meeting_row.starts_at<=now() then raise exception 'Registration is closed for this meeting.'; end if;
- if p_participant_type='public' and meeting_row.public_registration_allowed is distinct from true then raise exception 'Public registration is not open.'; end if;
- if p_participant_type='leader' and meeting_row.leader_registration_allowed is distinct from true then raise exception 'Leader registration is not open.'; end if;
- select coalesce(sum(seats_requested),0)::integer into occupied from public.gram_sabha_registrations where meeting_id=p_meeting_id and status in ('registered','attended');
- if occupied+p_seats_requested>meeting_row.seats_total then raise exception 'Not enough seats are available.'; end if;
- insert into public.gram_sabha_registrations(meeting_id,user_id,participant_name,participant_type,ward_or_area,seats_requested)
- values(p_meeting_id,auth.uid(),trim(p_participant_name),p_participant_type,nullif(trim(coalesce(p_ward_or_area,'')),''),p_seats_requested)
- returning id into new_id;
- return new_id;
+ if tg_op='INSERT' then
+  select * into meeting_row from public.gram_sabha_meetings where id=new.meeting_id for update;
+  if not found or new.user_id is distinct from auth.uid() or new.status<>'registered'
+    or meeting_row.published is distinct from true or meeting_row.registration_open is distinct from true
+    or meeting_row.starts_at<=now()
+    or (new.participant_type='public' and meeting_row.public_registration_allowed is distinct from true)
+    or (new.participant_type='leader' and meeting_row.leader_registration_allowed is distinct from true) then
+   raise exception 'This meeting is not accepting this registration.';
+  end if;
+  if meeting_row.registered_seats+new.seats_requested>meeting_row.seats_total then
+   raise exception 'Not enough seats are available.';
+  end if;
+  update public.gram_sabha_meetings set registered_seats=registered_seats+new.seats_requested where id=new.meeting_id;
+  return new;
+ elsif tg_op='UPDATE' then
+  select * into meeting_row from public.gram_sabha_meetings where id=new.meeting_id for update;
+  if not found then raise exception 'Meeting not found.'; end if;
+  delta := (case when new.status in ('registered','attended') then new.seats_requested else 0 end)
+    - (case when old.status in ('registered','attended') then old.seats_requested else 0 end);
+  if delta>0 and meeting_row.registered_seats+delta>meeting_row.seats_total then raise exception 'Not enough seats are available.'; end if;
+  update public.gram_sabha_meetings set registered_seats=greatest(0,registered_seats+delta) where id=new.meeting_id;
+  return new;
+ end if;
+ return new;
 end;
 $$;
-revoke all on function public.register_gram_sabha_seat(uuid,text,text,text,integer) from public,anon;
-grant execute on function public.register_gram_sabha_seat(uuid,text,text,text,integer) to authenticated;
-
-create or replace function public.gram_sabha_seat_counts(p_meeting_id uuid)
-returns table(registered_seats integer,remaining_seats integer)
-language sql stable security definer set search_path='' as $$
- select coalesce(sum(r.seats_requested) filter(where r.status in ('registered','attended')),0)::integer,
-  greatest(m.seats_total-coalesce(sum(r.seats_requested) filter(where r.status in ('registered','attended')),0),0)::integer
- from public.gram_sabha_meetings m
- left join public.gram_sabha_registrations r on r.meeting_id=m.id
- where m.id=p_meeting_id and m.published=true
- group by m.id,m.seats_total;
-$$;
-revoke all on function public.gram_sabha_seat_counts(uuid) from public;
-grant execute on function public.gram_sabha_seat_counts(uuid) to anon,authenticated;
+revoke all on function private.apply_gram_sabha_seat_count() from public,anon,authenticated;
+drop trigger if exists apply_gram_sabha_seat_count on public.gram_sabha_registrations;
+create trigger apply_gram_sabha_seat_count before insert or update of status,seats_requested on public.gram_sabha_registrations for each row execute function private.apply_gram_sabha_seat_count();
 
 create or replace function public.set_civic_workflow_updated_at()
 returns trigger language plpgsql set search_path='' as $$ begin new.updated_at=now(); return new; end; $$;
