@@ -23,3 +23,22 @@
 .service-post-card .post-category{display:inline-flex;width:max-content;padding:4px 8px;border-radius:20px;background:#eaf1e6;color:#315f43;font-size:9px;font-weight:800}
 .service-post-card .post-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 @media(max-width:650px){.village-dashboard-details,.service-posts-list{grid-template-columns:1fr}.village-dashboard-detail-panel:nth-child(3){grid-column:auto}.village-dashboard-detail-panel,.service-posts-panel{padding:14px}.village-detail-heading{align-items:center}}
+
+/* Interactive dashboard metric cards and their live record viewer. */
+.village-metric-button{width:100%;text-align:left;font:inherit;cursor:pointer;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.village-metric-button:hover,.village-metric-button:focus-visible{transform:translateY(-2px);border-color:#91aa83;box-shadow:0 8px 22px rgba(35,75,49,.09);outline:none}
+.village-metric-copy{display:block;min-width:0}
+.metric-open-hint{display:inline-block;margin-top:8px;color:#426b49;font-size:9px;font-weight:800}
+.village-dashboard-record-panel{margin:18px 0 22px;padding:18px;border:1px solid #dfe8d8;border-radius:14px;background:#fff;scroll-margin-top:20px}
+.village-dashboard-record-panel[hidden]{display:none!important}
+.village-record-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.village-record-panel-heading h3{margin:4px 0 0;color:#173c32;font-size:17px}
+#villageDashboardRecordClose{width:36px;height:36px;border:1px solid #e1e9dd;border-radius:50%;background:#f7faf4;color:#294c38;font-size:23px;cursor:pointer}
+.village-dashboard-record-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.village-dashboard-record-card{min-width:0;padding:14px;border:1px solid #e5ebdf;border-radius:11px;background:#fbfcf9}
+.village-dashboard-record-card small{display:block;color:#7b887b;font-size:10px;line-height:1.5;text-transform:capitalize}
+.village-dashboard-record-card h4{margin:7px 0;color:#173c32;font-size:14px}
+.village-dashboard-record-card p{margin:6px 0;color:#69776a;font-size:11px;line-height:1.7;white-space:pre-line;overflow-wrap:anywhere}
+.village-dashboard-record-card a{display:inline-block;margin-top:8px;color:#426b49;font-size:11px;font-weight:700}
+.village-record-image{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:8px;margin-bottom:9px}
+@media(max-width:600px){.village-dashboard-record-list{grid-template-columns:1fr}.village-dashboard-record-panel{padding:14px}}
