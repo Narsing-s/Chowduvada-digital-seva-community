@@ -30,7 +30,7 @@ window.__portalFreshStart=(async()=>{
 if('serviceWorker' in navigator && location.protocol!=='file:'){
  window.addEventListener('load',()=>window.__portalFreshStart.then(()=>navigator.serviceWorker.register('./service-worker.js',{updateViaCache:'none'}).then(registration=>registration.update())).catch(error=>console.info('Offline support update is unavailable:',error)),{once:true});
 }
-</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="icon" href="./assets/chowduvada-village-icon.webp?v=20261130-3" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=20261201-project-budget-table"><link rel="stylesheet" href="paddy-hut-wallpaper.css?v=20261201-1">
+</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="icon" href="./assets/chowduvada-village-icon.webp?v=20261130-3" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=20261201-event-registration"><link rel="stylesheet" href="paddy-hut-wallpaper.css?v=20261201-1">
 <link rel="stylesheet" href="advanced.css?v=20261201-independent-record-panels-3"><link rel="stylesheet" href="operations-insights.css?v=20261130-1"><link rel="stylesheet" href="complaint-upgrade.css?v=1"><link rel="stylesheet" href="village-plus.css?v=3"><link rel="stylesheet" href="village-plus-experience.css?v=2"></head>
 <body>
 <div class="topline"><span class="live-dot"></span><span data-en="A community that stays connected" data-te="మన ఊరు… మన అనుబంధం">A community that stays connected</span><span class="top-location">K.Kotapadu · 531034</span></div>
@@ -320,7 +320,7 @@ if('serviceWorker' in navigator && location.protocol!=='file:'){
  if(changed) window.history.replaceState(window.history.state,'',url.pathname+(url.search?url.search:'')+url.hash);
 }catch(error){console.warn('Could not clean sensitive URL parameters.');}})();
 </script>
-<script type="module" src="app-v41.js?v=20261201-budget-table"></script>
+<script type="module" src="app-v41.js?v=20261201-event-registration"></script>
 <script defer src="all-services.js?v=5"></script>
 <script defer src="civic-workflows.js?v=7"></script>
 <script type="module" src="admin-workspace-fallback-v37.js"></script>
