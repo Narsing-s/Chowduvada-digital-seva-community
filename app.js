@@ -106,7 +106,6 @@ function updateAuthUI() {
   setCommunityPanelFromHash();
   $('#authForms')?.classList.toggle('hidden', signedIn && !isPasswordRecovery);
   $('#accountControls')?.classList.toggle('hidden', !signedIn);
-  $('#profileOpenBtn')?.classList.toggle('hidden', !signedIn);
   const adminButton=$('#adminOpenBtn');
   adminButton?.classList.toggle('hidden',!isAdmin);
   if(adminButton){ const label=adminButton.querySelector('span'); if(label) label.textContent='Admin portal'; adminButton.setAttribute('aria-label','Open admin portal'); }
@@ -884,7 +883,7 @@ function bindAuthForms() {
     else if(target==='audit') await loadAdminAudit();
     else if(target==='overview') await loadAdminMetrics();
   }));
-  $('#profileOpenBtn')?.addEventListener('click',()=>{ $('#profileModal')?.classList.remove('hidden'); $('#profileEditPanel')?.classList.remove('hidden'); $$('[data-profile-panel]').forEach(b=>b.classList.toggle('active',b.dataset.profilePanel==='profileEditPanel')); });
+  $('#profileManageBtn')?.addEventListener('click',()=>{ $('#profileModal')?.classList.remove('hidden'); $('#profileEditPanel')?.classList.remove('hidden'); $('[data-profile-panel]').forEach(b=>b.classList.toggle('active',b.dataset.profilePanel==='profileEditPanel')); });
   $('#profileCloseBtn')?.addEventListener('click',()=>$('#profileModal')?.classList.add('hidden'));
   $('#profileModal')?.addEventListener('click',event=>{if(event.target.id==='profileModal')$('#profileModal').classList.add('hidden');});
   $$('[data-profile-panel]').forEach(button=>button.addEventListener('click',()=>{
