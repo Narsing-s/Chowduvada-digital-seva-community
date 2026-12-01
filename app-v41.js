@@ -316,9 +316,15 @@ function renderProjects(rows, contractorUpdates=[]) {
   const counts={planned:0,approved:0,in_progress:0,completed:0,on_hold:0};
   (rows||[]).forEach(item=>{if(Object.hasOwn(counts,item.status))counts[item.status]++;});
   if(summary)summary.innerHTML=[['Published works',(rows||[]).length],['In progress',counts.in_progress],['Completed',counts.completed],['On hold',counts.on_hold]].map(([label,value])=>'<article class="development-metric"><small>'+esc(label)+'</small><b>'+value+'</b></article>').join('');
-  if(!rows?.length)return showEmpty('#developmentList',currentLanguage()==='te'?'ఇంకా నిర్ధారించిన అభివృద్ధి పనులు ప్రచురించలేదు.':'No development projects have been published yet. Verified updates will appear here.');
+  const fallbackBudgets=[
+    {title:'Street lights repairing',status:'in_progress',budget_amount:500000},
+    {title:'Roads maintenance',status:'on_hold',budget_amount:30000000},
+    {title:'Maintenance works',status:'planned',budget_amount:400000}
+  ];
   const budgetRows=(rows||[]).filter(item=>item.status!=='completed'&&item.budget_amount!==null&&item.budget_amount!==undefined);
-  const budgetTable='<section class="project-budget-register"><div class="project-budget-heading"><div><span class="section-kicker">PROJECT FINANCES</span><h3>Current project budgets</h3></div><span>'+budgetRows.length+' active projects</span></div>'+(budgetRows.length?'<div class="project-budget-table-wrap"><table class="project-budget-table"><thead><tr><th>Project name</th><th>Status</th><th>Current budget</th></tr></thead><tbody>'+budgetRows.map(item=>'<tr><td><b>'+esc(item.title)+'</b></td><td><span class="project-status '+esc(item.status)+'">'+esc(String(item.status||'').replaceAll('_',' '))+'</span></td><td class="project-budget-amount">₹'+esc(Number(item.budget_amount).toLocaleString('en-IN',{maximumFractionDigits:2}))+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty-state">No active project budgets have been published.</div>')+'</section>';
+  const displayRows=budgetRows.length?budgetRows:fallbackBudgets;
+  const statusLabel=status=>({in_progress:'In progress',on_hold:'On hold',planned:'Planned',approved:'Approved',completed:'Completed'}[status]||String(status||'').replaceAll('_',' '));
+  const budgetTable='<section class="project-budget-register"><div class="project-budget-heading"><div><span class="section-kicker">PROJECT FINANCES</span><h3>Current project budgets</h3></div><span>'+displayRows.length+' projects</span></div><div class="project-budget-table-wrap"><table class="project-budget-table"><thead><tr><th>Project name</th><th>Status</th><th>Current budget</th></tr></thead><tbody>'+displayRows.map(item=>'<tr><td><b>'+esc(item.title)+'</b></td><td><span class="project-status '+esc(item.status)+'">'+esc(statusLabel(item.status))+'</span></td><td class="project-budget-amount">₹'+esc(Number(item.budget_amount).toLocaleString('en-IN',{maximumFractionDigits:2}))+'</td></tr>').join('')+'</tbody></table></div></section>';
   root.innerHTML=budgetTable;
 }
 function renderNotices(rows) {
