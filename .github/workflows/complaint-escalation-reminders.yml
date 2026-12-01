@@ -14,7 +14,6 @@ concurrency:
 
 jobs:
   send-escalations:
-    if: ${{ secrets.COMPLAINT_ESCALATION_FUNCTION_URL != '' && secrets.COMPLAINT_ESCALATION_CRON_SECRET != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -24,6 +23,10 @@ jobs:
           CRON_SECRET: ${{ secrets.COMPLAINT_ESCALATION_CRON_SECRET }}
         run: |
           set -euo pipefail
+          if [ -z "$FUNCTION_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::notice::Escalation reminders are not active. Configure COMPLAINT_ESCALATION_FUNCTION_URL and COMPLAINT_ESCALATION_CRON_SECRET after deploying the function."
+            exit 0
+          fi
           response="$(curl --fail-with-body --silent --show-error --max-time 30 \
             -X POST "$FUNCTION_URL" \
             -H "Content-Type: application/json" \
