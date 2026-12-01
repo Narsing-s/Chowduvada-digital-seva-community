@@ -246,7 +246,7 @@ async function loadPublicContent() {
   try{localStorage.setItem('chowduvada-public-cache-v1',JSON.stringify(cached));}catch(error){console.info('Offline cache storage is full or unavailable:',error);}
   renderProjects(resolved.projects,resolved.contractorUpdates);
   renderNotices(resolved.notices);
-  window.chowduvadaEvents=resolved.events;\n  await renderEvents(resolved.events);
+  renderEvents(resolved.events);
   renderServices(resolved.services);
   renderEmergencyContacts(resolved.contacts);
   renderVillageLife(resolved.villageLife);
@@ -343,57 +343,13 @@ function renderNotices(rows) {
   $('.update-card',root)?.classList.add('hidden');
   container.innerHTML = rows.map(n=>'<article class="data-card"><div class="data-meta">'+esc(n.notice_type.toUpperCase())+' · '+esc(fmtDate(n.created_at))+'</div><h3>'+esc(n.title)+'</h3><p>'+esc(n.body)+'</p></article>').join('');
 }
-async function renderEvents(rows) {
+function renderEvents(rows) {
   const root = $('#events');
   const container = $('.event-live-list', root);
   if (!container) return;
   if (!rows.length) return showEmpty('.event-live-list','Confirmed community events will appear here.');
   $('.event-empty',root)?.classList.add('hidden');
-  let registrations=[];
-  if(currentUser){
-    const {data,error}=await supabase.from('event_registrations').select('event_id,attendee_count,status').eq('user_id',currentUser.id).eq('status','registered');
-    if(!error)registrations=data||[];
-  }
-  const registered=new Map(registrations.map(item=>[item.event_id,item]));
-  container.innerHTML = rows.map(e=>{
-    const start=new Date(e.starts_at),ended=Number.isFinite(start.getTime())&&start<=new Date();
-    const mine=registered.get(e.id);
-    const action=ended
-      ? '<span class="event-registration-status">Registration closed</span>'
-      : mine
-        ? '<span class="event-registration-status is-registered">✓ Registered · '+esc(mine.attendee_count)+' attendee(s)</span><button type="button" class="text-btn event-registration-cancel" data-event-cancel="'+esc(e.id)+'">Cancel registration</button>'
-        : '<button type="button" class="primary-btn event-register-btn" data-event-register="'+esc(e.id)+'">'+(currentUser?'Register for this event':'Sign in to register')+' ↗</button>';
-    return '<article class="data-card event-card" data-event-card="'+esc(e.id)+'"><div class="data-meta">'+esc(fmtDate(e.starts_at))+(e.venue?' · '+esc(e.venue):'')+'</div><h3>'+esc(e.title)+'</h3><p>'+esc(e.description||'')+'</p><div class="event-registration-actions">'+action+'</div><div class="event-registration-form-wrap" data-event-form="'+esc(e.id)+'"></div></article>';
-  }).join('');
-}
-async function openEventRegistration(eventId){
-  if(!currentUser){feedback('#signInFeedback','Please sign in or create a resident account before registering for an event.');location.hash='#account';return;}
-  const event=(window.chowduvadaEvents||[]).find(item=>item.id===eventId);
-  if(!event)return;
-  if(new Date(event.starts_at)<=new Date())return;
-  const host=$('[data-event-form="'+CSS.escape(eventId)+'"]');if(!host)return;
-  host.innerHTML='<form class="event-registration-form" data-event-registration-form="'+esc(eventId)+'"><label>Number of attendees<input name="attendee_count" type="number" min="1" max="20" value="1" required></label><label>Note (optional)<textarea name="note" maxlength="500" rows="2" placeholder="Any details for the organiser"></textarea></label><div class="event-registration-form-actions"><button type="submit" class="primary-btn">Confirm registration</button><button type="button" class="text-btn" data-event-form-close="'+esc(eventId)+'">Cancel</button></div><p class="form-feedback" role="status"></p></form>';
-}
-async function submitEventRegistration(form){
-  if(!currentUser)return;
-  const eventId=form.dataset.eventRegistrationForm;
-  const attendeeCount=Number(form.elements.attendee_count.value);
-  if(!Number.isInteger(attendeeCount)||attendeeCount<1||attendeeCount>20)return feedback('.form-feedback','Enter between 1 and 20 attendees.',true);
-  const submit=$('button[type="submit"]',form);submit.disabled=true;
-  const {data:existing,error:lookupError}=await supabase.from('event_registrations').select('id').eq('event_id',eventId).eq('user_id',currentUser.id).eq('status','registered').maybeSingle();
-  if(lookupError){submit.disabled=false;const status=$('.form-feedback',form);if(status){status.textContent='Could not check your registration. Please try again.';status.classList.add('error');}return;}
-  if(existing){submit.disabled=false;await loadPublicContent();return;}
-  const {error}=await supabase.from('event_registrations').insert({event_id:eventId,user_id:currentUser.id,attendee_count:attendeeCount,note:form.elements.note.value.trim()||null,status:'registered'});
-  if(error){submit.disabled=false;const status=$('.form-feedback',form);if(status){status.textContent=error.message||'Registration could not be saved. Please try again.';status.classList.add('error');}return;}
-  {const status=$('.form-feedback',form);if(status)status.textContent='You are registered for this event.';}
-  await loadPublicContent();
-  await loadResidentDashboard();
-}
-async function cancelEventRegistration(eventId){
-  if(!currentUser)return;
-  const {error}=await supabase.from('event_registrations').update({status:'cancelled'}).eq('event_id',eventId).eq('user_id',currentUser.id).eq('status','registered');
-  if(error){feedback('#eventRegistrationFeedback',error.message,true);return;}
-  await loadPublicContent();await loadResidentDashboard();
+  container.innerHTML = rows.map(e=>'<article class="data-card"><div class="data-meta">'+esc(fmtDate(e.starts_at))+(e.venue?' · '+esc(e.venue):'')+'</div><h3>'+esc(e.title)+'</h3><p>'+esc(e.description||'')+'</p></article>').join('');
 }
 function renderServices(rows) {
   if (!rows.length) return showEmpty('#servicesList',currentLanguage()==='te'?'నిర్ధారించిన సేవల వివరాలు త్వరలో ఇక్కడ కనిపిస్తాయి.':'Verified service information will be published here.');
@@ -1221,18 +1177,6 @@ async function init() {
   addLiveContainers();bindAuthForms();bindAdminForms();bindLanguageUpdates();bindVillagePlusTools();
   $('#residentDashboardRefresh')?.addEventListener('click',()=>loadResidentDashboard().catch(error=>console.warn('Resident dashboard refresh failed:',error)));
   $('#complaintForm').addEventListener('submit',submitComplaint);
-  $('#events')?.addEventListener('click',event=>{
-    const register=event.target.closest('[data-event-register]');
-    const cancel=event.target.closest('[data-event-cancel]');
-    const close=event.target.closest('[data-event-form-close]');
-    if(register)openEventRegistration(register.dataset.eventRegister);
-    if(cancel)cancelEventRegistration(cancel.dataset.eventCancel);
-    if(close){const host=$('[data-event-form="'+CSS.escape(close.dataset.eventFormClose)+'"]');if(host)host.innerHTML='';}
-  });
-  $('#events')?.addEventListener('submit',event=>{
-    const form=event.target.closest('[data-event-registration-form]');
-    if(form){event.preventDefault();submitEventRegistration(form);}
-  });
   $('#suggestionForm').addEventListener('submit',submitSuggestion);
   bootStage='checking saved sign-in';
   let activeUser=null;
