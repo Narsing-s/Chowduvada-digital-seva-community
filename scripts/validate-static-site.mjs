@@ -25,6 +25,7 @@ const noticeMigration = read('supabase/migrations/20261129163609_notify_resident
 const civicWorkflows = read('civic-workflows.js');
 const civicMigration = read('supabase/migrations/20261201140000_civic_tenders_and_gram_sabha.sql');
 const civicIndexMigration = read('supabase/migrations/20261201150000_civic_workflow_indexes_and_policy_tuning.sql');
+const awardMigration = read('supabase/migrations/20261201160000_serialize_project_tender_awards.sql');
 const privacy = read('privacy.html');
 const terms = read('terms.html');
 const serviceWorkerCacheVersion = Number(sw.match(/const CACHE='chowduvada-shell-v(\d+)'/)?.[1] || 0);
@@ -120,7 +121,8 @@ checks.push(
   ['Development project cards link to budget-capped tenders and show approved contractor updates', app.includes('data-civic-project-tender') && app.includes("from('project_contractor_updates')") && app.includes("eq('status','approved')") && app.includes('contractorUpdates') && civicWorkflows.includes('openTenders(projectId)')],
   ['Gram Sabha meetings are admin managed and public registration is capacity checked', civicMigration.includes('gram_sabha_meetings_admin_insert') && civicMigration.includes('private.apply_gram_sabha_seat_count') && civicMigration.includes('for update;') && civicWorkflows.includes("from('gram_sabha_registrations').insert")],
   ['Gram Sabha seat registrations prevent duplicate accounts and overbooking', civicMigration.includes('unique(meeting_id,user_id)') && civicMigration.includes('meeting_row.registered_seats+new.seats_requested>meeting_row.seats_total') && civicWorkflows.includes('remaining_seats')],
-  ['Civic workflow foreign keys are indexed and tender email claims are cached per statement', civicIndexMigration.includes('project_tenders_contractor_user_idx') && civicIndexMigration.includes('gram_sabha_registrations_user_id_idx') && civicIndexMigration.includes('(select auth.jwt())')]
+  ['Civic workflow foreign keys are indexed and tender email claims are cached per statement', civicIndexMigration.includes('project_tenders_contractor_user_idx') && civicIndexMigration.includes('gram_sabha_registrations_user_id_idx') && civicIndexMigration.includes('(select auth.jwt())')],
+  ['Only one contractor can win each project even when administrators award bids concurrently', awardMigration.indexOf('select * into project_row') < awardMigration.indexOf("status='awarded'") && awardMigration.includes('for update'))]
 );
 for (const [name, passed] of checks) console.log((passed ? 'PASS ' : 'FAIL ') + name);
 if (checks.some(([, passed]) => !passed)) process.exit(1);
