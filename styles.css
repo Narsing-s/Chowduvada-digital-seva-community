@@ -508,3 +508,26 @@ body.vp-dark .all-services-tools,body.vp-dark .all-services-note{background:#203
 .civic-admin-proposal p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.7;color:#425447}
 .civic-actions select{max-width:190px;min-height:40px;border:1px solid var(--line);border-radius:9px;padding:9px;background:var(--input,#fff);color:inherit}
 @media(max-width:620px){.civic-actions select{max-width:100%;width:100%}.civic-actions .civic-btn{flex:1}}
+
+/* Clear, compact project-budget table layout */
+.project-budget-register{background:#fff;border:1px solid #dce7d8;box-shadow:0 5px 18px rgba(32,70,43,.05)}
+.project-budget-heading{align-items:center}
+.project-budget-heading>span{padding:6px 9px;border-radius:20px;background:#edf4e9;color:#496b4c;font-weight:700}
+.project-budget-table{min-width:0;table-layout:fixed}
+.project-budget-table th,.project-budget-table td{border-right:1px solid #edf0e9}
+.project-budget-table th:last-child,.project-budget-table td:last-child{border-right:0}
+.project-budget-table th:first-child{width:48%}
+.project-budget-table th:nth-child(2){width:20%}
+.project-budget-table th:nth-child(3){width:32%;text-align:right}
+.project-budget-table tbody tr:nth-child(even){background:#fbfcf9}
+.project-budget-table td:nth-child(2){text-transform:capitalize}
+.project-budget-table td:last-child{text-align:right}
+.project-budget-table .project-budget-amount{font-size:13px}
+@media(max-width:600px){
+ .project-budget-table{min-width:0}
+ .project-budget-table th:first-child{width:43%}
+ .project-budget-table th:nth-child(2){width:22%}
+ .project-budget-table th:nth-child(3){width:35%}
+ .project-budget-table th,.project-budget-table td{padding:11px 8px;font-size:10px}
+ .project-budget-table .project-budget-amount{font-size:11px}
+}
