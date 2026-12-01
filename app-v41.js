@@ -321,11 +321,27 @@ function renderProjects(rows, contractorUpdates=[]) {
     {title:'Roads maintenance',status:'on_hold',budget_amount:30000000},
     {title:'Maintenance works',status:'planned',budget_amount:400000}
   ];
-  const budgetRows=(rows||[]).filter(item=>item.status!=='completed'&&item.budget_amount!==null&&item.budget_amount!==undefined);
-  const displayRows=budgetRows.length?budgetRows:fallbackBudgets;
+  let budgetRows=(rows||[]).filter(item=>item.status!=='completed'&&item.budget_amount!==null&&item.budget_amount!==undefined);
+  if(!budgetRows.length)budgetRows=fallbackBudgets;
   const statusLabel=status=>({in_progress:'In progress',on_hold:'On hold',planned:'Planned',approved:'Approved',completed:'Completed'}[status]||String(status||'').replaceAll('_',' '));
-  const budgetTable='<section class="project-budget-register"><div class="project-budget-heading"><div><span class="section-kicker">PROJECT FINANCES</span><h3>Current project budgets</h3></div><span>'+displayRows.length+' projects</span></div><div class="project-budget-table-wrap"><table class="project-budget-table"><thead><tr><th>Project name</th><th>Status</th><th>Current budget</th></tr></thead><tbody>'+displayRows.map(item=>'<tr><td><b>'+esc(item.title)+'</b></td><td><span class="project-status '+esc(item.status)+'">'+esc(statusLabel(item.status))+'</span></td><td class="project-budget-amount">₹'+esc(Number(item.budget_amount).toLocaleString('en-IN',{maximumFractionDigits:2}))+'</td></tr>').join('')+'</tbody></table></div></section>';
-  root.innerHTML=budgetTable;
+  const budgetTable='<section class="project-budget-register"><div class="project-budget-heading"><div><span class="section-kicker">PROJECT FINANCES</span><h3>Current project budgets</h3></div><span>'+budgetRows.length+' projects</span></div><div class="project-budget-table-wrap"><table class="project-budget-table"><thead><tr><th>Project name</th><th>Status</th><th>Current budget</th></tr></thead><tbody>'+budgetRows.map(item=>'<tr><td><b>'+esc(item.title)+'</b></td><td><span class="project-status '+esc(item.status)+'">'+esc(statusLabel(item.status))+'</span></td><td class="project-budget-amount">₹'+esc(Number(item.budget_amount).toLocaleString('en-IN',{maximumFractionDigits:2}))+'</td></tr>').join('')+'</tbody></table></div></section>';
+  if(!rows?.length){root.innerHTML=budgetTable+'<div class="empty-state">No development projects have been published yet. Verified project cards will appear here.</div>';return;}
+  const projectCards=rows.map(item=>{
+    const status=String(item.status||'planned').replaceAll('_',' ');
+    const photoGroup=(label,paths)=>(paths||[]).map(path=>{const {data}=supabase.storage.from('village-gallery').getPublicUrl(path);return '<figure class="project-photo"><img loading="lazy" src="'+esc(data.publicUrl)+'" alt="'+esc(label)+' for '+esc(item.title)+'"><figcaption>'+esc(label)+'</figcaption></figure>';}).join('');
+    const photos=photoGroup('Before',item.before_photos)+photoGroup('Progress',item.progress_photos)+photoGroup('After',item.after_photos);
+    const stages=[['planned','Planned'],['approved','Approved'],['in_progress','In progress'],['completed','Completed']];
+    const stageIndex=item.status==='on_hold'?2:stages.findIndex(([key])=>key===item.status);
+    const timeline='<ol class="project-stage-track">'+stages.map(([key,label],index)=>'<li class="'+(index<=stageIndex?'is-reached':'')+'"><span></span>'+label+'</li>').join('')+'</ol>';
+    const verified=item.verified_at?'<p class="project-verified">Verified update · '+esc(fmtDate(item.verified_at))+'</p>':'';
+    const tenderButton=item.tender_open&&item.status!=='completed'&&item.budget_amount?'<button type="button" class="civic-btn civic-open-project-tender" data-civic-project-tender="'+esc(item.id)+'">Submit contractor tender ↗</button>':'';
+    const awardInfo=item.awarded_contractor_name?'<p class="project-verified"><b>Contract awarded to:</b> '+esc(item.awarded_contractor_name)+' · '+(item.awarded_amount?'₹'+Number(item.awarded_amount).toLocaleString('en-IN'):'Amount not recorded')+'</p>':'';
+    const contractorProgress=(contractorUpdates||[]).filter(update=>update.project_id===item.id&&update.status==='approved');
+    const progressHtml=contractorProgress.map(update=>'<div class="project-contractor-update"><b>'+esc(update.title)+'</b><p>'+esc(update.details)+'</p><small>Contractor progress · '+Number(update.progress_percent)+'% · '+esc(fmtDate(update.created_at))+'</small>'+(update.evidence_url?'<p><a href="'+esc(safeExternalUrl(update.evidence_url))+'" target="_blank" rel="noopener">View evidence ↗</a></p>':'')+'</div>').join('');
+    const dates=[item.start_date?'Started '+fmtDate(item.start_date):'',item.expected_completion?'Expected '+fmtDate(item.expected_completion):'',item.completed_date?'Completed '+fmtDate(item.completed_date):''].filter(Boolean).join(' · ');
+    return '<article class="data-card project-progress-card"><div class="row-meta"><span class="data-meta">'+esc(categoryName(item.category))+'</span><span class="project-status '+esc(item.status)+'">'+esc(status)+'</span></div><h3>'+esc(item.title)+'</h3><p>'+esc(item.description||'')+'</p><div class="data-meta">'+esc(item.area||'Chowduvada')+(dates?' · '+esc(dates):'')+'</div>'+timeline+verified+(item.status!=='completed'&&item.budget_amount?'<p class="project-current-budget"><b>Current project budget: ₹'+esc(Number(item.budget_amount).toLocaleString('en-IN'))+'</b>'+(item.funding_source?' · '+esc(item.funding_source):'')+'</p>':'')+awardInfo+tenderButton+(progressHtml?'<section class="project-contractor-updates"><h4>Contractor progress updates</h4>'+progressHtml+'</section>':'')+(photos?'<div class="project-photos">'+photos+'</div>':'')+'</article>';
+  }).join('');
+  root.innerHTML=budgetTable+projectCards;
 }
 function renderNotices(rows) {
   const root = $('#updates');
