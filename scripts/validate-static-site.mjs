@@ -24,6 +24,7 @@ const villagePlusMigration = read('supabase/migrations/20261129162834_village_pl
 const noticeMigration = read('supabase/migrations/20261129163609_notify_residents_of_published_village_content.sql');
 const civicWorkflows = read('civic-workflows.js');
 const civicMigration = read('supabase/migrations/20261201140000_civic_tenders_and_gram_sabha.sql');
+const civicIndexMigration = read('supabase/migrations/20261201150000_civic_workflow_indexes_and_policy_tuning.sql');
 const privacy = read('privacy.html');
 const terms = read('terms.html');
 const serviceWorkerCacheVersion = Number(sw.match(/const CACHE='chowduvada-shell-v(\d+)'/)?.[1] || 0);
@@ -117,7 +118,8 @@ checks.push(
   ['Tender awards are administrator-only and close competing bids', civicMigration.includes('award_project_tender') && civicMigration.includes('public.is_village_admin()') && civicMigration.includes("set status='rejected'") && civicWorkflows.includes("rpc('award_project_tender'")],
   ['Contractor progress updates require an awarded contractor and admin approval', civicMigration.includes('awarded_contractor_user_id=(select auth.uid())') && civicMigration.includes('project_contractor_updates_admin_update') && civicWorkflows.includes('Approve & publish')],
   ['Gram Sabha meetings are admin managed and public registration is capacity checked', civicMigration.includes('gram_sabha_meetings_admin_insert') && civicMigration.includes('private.apply_gram_sabha_seat_count') && civicMigration.includes('for update;') && civicWorkflows.includes("from('gram_sabha_registrations').insert")],
-  ['Gram Sabha seat registrations prevent duplicate accounts and overbooking', civicMigration.includes('unique(meeting_id,user_id)') && civicMigration.includes('meeting_row.registered_seats+new.seats_requested>meeting_row.seats_total') && civicWorkflows.includes('remaining_seats')]
+  ['Gram Sabha seat registrations prevent duplicate accounts and overbooking', civicMigration.includes('unique(meeting_id,user_id)') && civicMigration.includes('meeting_row.registered_seats+new.seats_requested>meeting_row.seats_total') && civicWorkflows.includes('remaining_seats')],
+  ['Civic workflow foreign keys are indexed and tender email claims are cached per statement', civicIndexMigration.includes('project_tenders_contractor_user_idx') && civicIndexMigration.includes('gram_sabha_registrations_user_id_idx') && civicIndexMigration.includes('(select auth.jwt())')]
 );
 for (const [name, passed] of checks) console.log((passed ? 'PASS ' : 'FAIL ') + name);
 if (checks.some(([, passed]) => !passed)) process.exit(1);
