@@ -69,6 +69,8 @@ begin
  if coalesce(public.is_village_admin(),false) is not true then raise exception 'Administrator access required.'; end if;
  select * into tender_row from public.project_tenders where id=p_tender_id for update;
  if not found then raise exception 'Tender submission not found.'; end if;
+ if tender_row.status in ('rejected','awarded') then raise exception 'This tender is no longer eligible for award.'; end if;
+ if exists(select 1 from public.project_tenders where project_id=tender_row.project_id and status='awarded' and id<>p_tender_id) then raise exception 'A contractor has already been awarded this project.'; end if;
  select * into project_row from public.development_projects where id=tender_row.project_id for update;
  if not found or project_row.budget_amount is null or tender_row.proposed_amount>project_row.budget_amount then
   raise exception 'The project budget is missing or the tender is over budget.';
@@ -210,7 +212,7 @@ begin
   raise exception 'Publish the project, enter a positive budget and keep it incomplete before opening tendering.';
  end if;
  if new.budget_amount is distinct from old.budget_amount and exists(
-  select 1 from public.project_tenders t where t.project_id=new.id and t.status in ('submitted','under_review','shortlisted') and t.proposed_amount>new.budget_amount
+  select 1 from public.project_tenders t where t.project_id=new.id and t.status in ('submitted','under_review','shortlisted') and (new.budget_amount is null or t.proposed_amount>new.budget_amount)
  ) then raise exception 'The new project budget is below one or more active tender proposals.'; end if;
  return new;
 end;
