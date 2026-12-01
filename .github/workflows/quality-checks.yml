@@ -35,5 +35,7 @@ jobs:
           node --check scripts/validate-static-site.mjs
           node --check scripts/smoke-test-deployed-site.mjs
           node --check scripts/verify-supabase-backups.mjs
+          node --check scripts/validate-operational-hardening.mjs
+          node scripts/validate-operational-hardening.mjs
       - name: Run portal regression checks
         run: node scripts/validate-static-site.mjs
