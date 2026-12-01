@@ -1,0 +1,32 @@
+name: Chowduvada complaint escalation reminders
+
+on:
+  schedule:
+    - cron: "15 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: complaint-escalation-reminders
+  cancel-in-progress: true
+
+jobs:
+  send-escalations:
+    if: ${{ secrets.COMPLAINT_ESCALATION_FUNCTION_URL != '' && secrets.COMPLAINT_ESCALATION_CRON_SECRET != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Invoke secured complaint escalation function
+        env:
+          FUNCTION_URL: ${{ secrets.COMPLAINT_ESCALATION_FUNCTION_URL }}
+          CRON_SECRET: ${{ secrets.COMPLAINT_ESCALATION_CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          response="$(curl --fail-with-body --silent --show-error --max-time 30 \
+            -X POST "$FUNCTION_URL" \
+            -H "Content-Type: application/json" \
+            -H "x-cron-secret: $CRON_SECRET" \
+            --data '{}')"
+          echo "$response"
