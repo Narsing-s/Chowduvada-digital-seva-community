@@ -47,3 +47,11 @@ end;
 $$;
 revoke all on function public.award_project_tender(uuid) from public,anon;
 grant execute on function public.award_project_tender(uuid) to authenticated;
+
+-- Stream contractor submissions and status changes to authorised admin workspaces.
+do $$
+begin
+ if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='project_tenders') then
+  alter publication supabase_realtime add table public.project_tenders;
+ end if;
+end $$;
