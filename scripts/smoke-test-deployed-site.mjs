@@ -27,7 +27,7 @@ if (page?.ok) {
   }
 
   const refs = new Set();
-  for (const match of html.matchAll(/<(?:script|link)\\b[^>]*(?:src|href)=[\"']([^\"']+)[\"'][^>]*>/gi)) {
+  for (const match of html.matchAll(/<(?:script|link)\b[^>]*(?:src|href)=["']([^"']+)["'][^>]*>/gi)) {
     const raw = match[1];
     if (!raw || /^(?:https?:|data:|mailto:|#|javascript:)/i.test(raw)) continue;
     const url = new URL(raw, page.url);
