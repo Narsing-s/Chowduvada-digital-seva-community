@@ -43,7 +43,7 @@ async function refresh(){
  db.from('public_notices').select('id,title,body,notice_type,created_at,starts_at,expires_at').eq('published',true).or('and(starts_at.is.null,expires_at.is.null),and(starts_at.is.null,expires_at.gte.'+now+'),and(starts_at.lte.'+now+',expires_at.is.null),and(starts_at.lte.'+now+',expires_at.gte.'+now+')').order('created_at',{ascending:false}).limit(30),
  db.from('village_events').select('id,title,description,starts_at,venue').eq('published',true).gte('starts_at',now).order('starts_at',{ascending:true}).limit(20),
  db.from('village_life_content').select('id',{count:'exact',head:true}).eq('published',true)]);
- if([p,s,n,e,v].some(x=>x.error)){const old=cache();if(old)render(old,true);else $('#villageDashboardStatus').textContent=t('Live public figures are temporarily unavailable. Please try again.','ప్రజా వివరాలు తాత్కాలికంగా అందుబాటులో లేవు. మళ్లీ ప్రయత్నించండి.')}
+ if([p,s,n,e,v].some(x=>x.error)){const old=cache();if(old){render(old,true);renderDetails(old)}else $('#villageDashboardStatus').textContent=t('Live public figures are temporarily unavailable. Please try again.','ప్రజా వివరాలు తాత్కాలికంగా అందుబాటులో లేవు. మళ్లీ ప్రయత్నించండి.')}
  else{const d={projects:p.data||[],services:s.count||0,notices:n.data||[],events:e.data||[],stories:v.count||0,updatedAt:new Date().toISOString()};save(d);render(d);renderDetails(d)}
  b.disabled=false;b.textContent=t('Refresh dashboard','డాష్‌బోర్డ్‌ను నవీకరించండి');
 }
