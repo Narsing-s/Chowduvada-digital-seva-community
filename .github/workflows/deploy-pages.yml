@@ -25,7 +25,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Validate site modules and regression checks
+      - name: Validate all site modules and regression checks
         run: |
           node --input-type=module --check < app.js
           node --input-type=module --check < advanced.js
@@ -42,7 +42,11 @@ jobs:
           node --check civic-workflows.js
           node --check admin-workspace-fallback-v37.js
           node --check scripts/validate-static-site.mjs
+          node --check scripts/validate-operational-hardening.mjs
+          node --check scripts/smoke-test-deployed-site.mjs
+          node --check scripts/verify-supabase-backups.mjs
           node scripts/validate-static-site.mjs
+          node scripts/validate-operational-hardening.mjs
       - name: Prepare static site
         run: |
           set -euo pipefail
