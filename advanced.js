@@ -1,7 +1,7 @@
 const db=window.ChowduvadaSupabase;
 if(!db) throw new Error('The main portal Supabase client is not available.');
 const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const te=()=>document.documentElement.lang==='te',t=(a,b)=>te()?b:a,key='chowduvada-dashboard-cache-v2';
+const te=()=>document.documentElement.lang==='te',t=(a,b)=>te()?b:a,key='chowduvada-dashboard-cache-v3';
 const cache=()=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}};
 const save=v=>{try{localStorage.setItem(key,JSON.stringify(v))}catch(e){console.info('Dashboard cache unavailable',e)}};
 function render(d,stale=false){
@@ -12,8 +12,8 @@ function render(d,stale=false){
  card('✓',t('Completed works','పూర్తయిన పనులు'),done,t('Marked completed by an authorised admin','అనుమతి ఉన్న నిర్వాహకుడు పూర్తయినట్లు గుర్తించినవి')),
  card('↗',t('Active works','జరుగుతున్న పనులు'),active,t('Approved or currently in progress','ఆమోదించినవి లేదా ప్రస్తుతం జరుగుతున్నవి')),
  card('▤',t('Verified services','నిర్ధారించిన సేవలు'),d.services||0,t('Published public-service entries','ప్రచురించిన ప్రజా సేవలు')),
- card('📢',t('Current notices','ప్రస్తుత ప్రకటనలు'),d.notices||0,t('Published notices not yet expired','గడువు ముగియని ప్రకటనలు')),
- card('▦',t('Upcoming events','రాబోయే కార్యక్రమాలు'),d.events||0,t('Confirmed events published by the team','టీమ్ నిర్ధారించిన కార్యక్రమాలు')),
+ card('📢',t('Current notices','ప్రస్తుత ప్రకటనలు'),Array.isArray(d.notices)?d.notices.length:(d.notices||0),t('Published notices not yet expired','గడువు ముగియని ప్రకటనలు')),
+ card('▦',t('Upcoming events','రాబోయే కార్యక్రమాలు'),Array.isArray(d.events)?d.events.length:(d.events||0),t('Confirmed events published by the team','టీమ్ నిర్ధారించిన కార్యక్రమాలు')),
  card('✳',t('Village stories','గ్రామ విశేషాలు'),d.stories||0,t('Published profile and stories','ప్రచురించిన గ్రామ ప్రొఫైల్, విశేషాలు')),
  ].join('');
  const labels={planned:t('Planned','ప్రణాళికలో'),approved:t('Approved','ఆమోదించబడింది'),in_progress:t('In progress','పనులు జరుగుతున్నాయి'),completed:t('Completed','పూర్తయ్యాయి'),on_hold:t('On hold','నిలిపివేత')};
