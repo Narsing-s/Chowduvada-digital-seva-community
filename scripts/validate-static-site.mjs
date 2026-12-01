@@ -115,7 +115,7 @@ checks.push(
   ['Project explorer reads published records only', smartVillageSuite.includes("from('development_projects').select('*').eq('published',true)")],
   ['Project transparency avoids combined budgets and hides completed project budgets', smartVillageSuite.includes('Current project budget') && smartVillageSuite.includes('completed?null:p.budget_amount') && !smartVillageSuite.includes('reduce((sum,p)=>sum+Number(p.budget_amount')],
   ['Smart Village public exports exclude resident personal data', smartVillageSuite.includes('chowduvada-published-projects-') && !smartVillageSuite.includes('contact_phone') && !smartVillageSuite.includes('applicant_name')],
-  ['Dedicated civic workflows are loaded, cached and deployed', html.includes('civic-workflows.js?v=6') && sw.includes('./civic-workflows.js') && workflow.includes('civic-workflows.js')],
+  ['Dedicated civic workflows are loaded, cached and deployed', html.includes('civic-workflows.js?v=7') && sw.includes('./civic-workflows.js') && workflow.includes('civic-workflows.js')],
   ['Current project budgets render as separate project-wise table rows', app.includes('project-budget-register') && app.includes('project-budget-table') && app.includes('budgetRows.map')],
   ['Admin tender awards show a project-wise budget and contractor bid register', civicWorkflows.includes('civicTenderProjectRegister') && civicWorkflows.includes('Plans</th>') && civicWorkflows.includes('Contractor submissions & work plans')],
   ['Tender proposals require explicit administrator approval before award', civicWorkflows.includes('value="approved"') && civicWorkflows.includes('Approve proposal') && tenderApprovalMigration.includes("tender_row.status <> 'approved'")],
