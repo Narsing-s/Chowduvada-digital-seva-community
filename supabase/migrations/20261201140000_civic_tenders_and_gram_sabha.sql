@@ -201,3 +201,37 @@ returns trigger language plpgsql set search_path='' as $$ begin new.updated_at=n
 revoke all on function public.set_civic_workflow_updated_at() from public,anon,authenticated;
 drop trigger if exists gram_sabha_meetings_updated_at on public.gram_sabha_meetings;
 create trigger gram_sabha_meetings_updated_at before update on public.gram_sabha_meetings for each row execute function public.set_civic_workflow_updated_at();
+
+-- Prevent an administrator from opening tendering without a published, budgeted, active project.
+create or replace function private.guard_project_tender_settings()
+returns trigger language plpgsql security definer set search_path='' as $$
+begin
+ if new.tender_open=true and (new.published is distinct from true or new.budget_amount is null or new.budget_amount<=0 or new.status='completed') then
+  raise exception 'Publish the project, enter a positive budget and keep it incomplete before opening tendering.';
+ end if;
+ if new.budget_amount is distinct from old.budget_amount and exists(
+  select 1 from public.project_tenders t where t.project_id=new.id and t.status in ('submitted','under_review','shortlisted') and t.proposed_amount>new.budget_amount
+ ) then raise exception 'The new project budget is below one or more active tender proposals.'; end if;
+ return new;
+end;
+$$;
+revoke all on function private.guard_project_tender_settings() from public,anon,authenticated;
+drop trigger if exists guard_project_tender_settings on public.development_projects;
+create trigger guard_project_tender_settings before update of tender_open,published,budget_amount,status on public.development_projects for each row execute function private.guard_project_tender_settings();
+
+-- Do not let a meeting's seat limit be reduced below existing active reservations.
+create or replace function private.guard_gram_sabha_seat_capacity()
+returns trigger language plpgsql security definer set search_path='' as $$
+declare occupied integer;
+begin
+ if new.seats_total is distinct from old.seats_total then
+  select coalesce(sum(seats_requested),0)::integer into occupied from public.gram_sabha_registrations
+   where meeting_id=old.id and status in ('registered','attended');
+  if new.seats_total<occupied then raise exception 'Seat capacity cannot be lower than the number of registered or attended seats.'; end if;
+ end if;
+ return new;
+end;
+$$;
+revoke all on function private.guard_gram_sabha_seat_capacity() from public,anon,authenticated;
+drop trigger if exists guard_gram_sabha_seat_capacity on public.gram_sabha_meetings;
+create trigger guard_gram_sabha_seat_capacity before update of seats_total on public.gram_sabha_meetings for each row execute function private.guard_gram_sabha_seat_capacity();
