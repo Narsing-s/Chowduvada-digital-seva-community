@@ -122,7 +122,7 @@ checks.push(
   ['Gram Sabha meetings are admin managed and public registration is capacity checked', civicMigration.includes('gram_sabha_meetings_admin_insert') && civicMigration.includes('private.apply_gram_sabha_seat_count') && civicMigration.includes('for update;') && civicWorkflows.includes("from('gram_sabha_registrations').insert")],
   ['Gram Sabha seat registrations prevent duplicate accounts and overbooking', civicMigration.includes('unique(meeting_id,user_id)') && civicMigration.includes('meeting_row.registered_seats+new.seats_requested>meeting_row.seats_total') && civicWorkflows.includes('remaining_seats')],
   ['Civic workflow foreign keys are indexed and tender email claims are cached per statement', civicIndexMigration.includes('project_tenders_contractor_user_idx') && civicIndexMigration.includes('gram_sabha_registrations_user_id_idx') && civicIndexMigration.includes('(select auth.jwt())')],
-  ['Only one contractor can win each project even when administrators award bids concurrently', awardMigration.indexOf('select * into project_row') < awardMigration.indexOf("status='awarded'") && awardMigration.includes('for update'))]
+  ['Only one contractor can win each project even when administrators award bids concurrently', awardMigration.indexOf('select * into project_row') < awardMigration.indexOf("status='awarded'") && awardMigration.includes('for update')]
 );
 for (const [name, passed] of checks) console.log((passed ? 'PASS ' : 'FAIL ') + name);
 if (checks.some(([, passed]) => !passed)) process.exit(1);
