@@ -22,6 +22,8 @@ const adminFallback = read('admin-workspace-fallback-v37.js');
 const appSource = read('app.js');
 const villagePlusMigration = read('supabase/migrations/20261129162834_village_plus_additive_features.sql');
 const noticeMigration = read('supabase/migrations/20261129163609_notify_residents_of_published_village_content.sql');
+const civicWorkflows = read('civic-workflows.js');
+const civicMigration = read('supabase/migrations/20261201140000_civic_tenders_and_gram_sabha.sql');
 const privacy = read('privacy.html');
 const terms = read('terms.html');
 const serviceWorkerCacheVersion = Number(sw.match(/const CACHE='chowduvada-shell-v(\d+)'/)?.[1] || 0);
@@ -108,7 +110,14 @@ checks.push(
   ['Smart Village service guide supports Telugu and English service discovery', smartVillageSuite.includes('serviceMap') && smartVillageSuite.includes('te-IN') && smartVillageSuite.includes('data-service-open=')],
   ['Project explorer reads published records only', smartVillageSuite.includes("from('development_projects').select('*').eq('published',true)")],
   ['Project transparency avoids combined budgets and hides completed project budgets', smartVillageSuite.includes('Current project budget') && smartVillageSuite.includes('completed?null:p.budget_amount') && !smartVillageSuite.includes('reduce((sum,p)=>sum+Number(p.budget_amount')],
-  ['Smart Village public exports exclude resident personal data', smartVillageSuite.includes('chowduvada-published-projects-') && !smartVillageSuite.includes('contact_phone') && !smartVillageSuite.includes('applicant_name')]
+  ['Smart Village public exports exclude resident personal data', smartVillageSuite.includes('chowduvada-published-projects-') && !smartVillageSuite.includes('contact_phone') && !smartVillageSuite.includes('applicant_name')],
+  ['Dedicated civic workflows are loaded, cached and deployed', html.includes('civic-workflows.js?v=1') && sw.includes('./civic-workflows.js') && workflow.includes('civic-workflows.js')],
+  ['Announcements are admin-published and resident read-only', civicWorkflows.includes("from('public_notices')") && civicWorkflows.includes(".eq('published',true)") && !civicWorkflows.includes("from('public_notices').insert")],
+  ['Contractor tender submissions enforce project budgets and deadlines', civicMigration.includes('validate_project_tender_budget') && civicMigration.includes('new.proposed_amount>project_row.budget_amount') && civicWorkflows.includes('amount>Number(project.budget_amount)')],
+  ['Tender awards are administrator-only and close competing bids', civicMigration.includes('award_project_tender') && civicMigration.includes('public.is_village_admin()') && civicMigration.includes("set status='rejected'") && civicWorkflows.includes("rpc('award_project_tender'")],
+  ['Contractor progress updates require an awarded contractor and admin approval', civicMigration.includes('awarded_contractor_user_id=(select auth.uid())') && civicMigration.includes('project_contractor_updates_admin_update') && civicWorkflows.includes('Approve & publish')],
+  ['Gram Sabha meetings are admin managed and public registration is capacity checked', civicMigration.includes('gram_sabha_meetings_admin_insert') && civicMigration.includes('register_gram_sabha_seat') && civicMigration.includes('for update;') && civicWorkflows.includes("rpc('register_gram_sabha_seat'")],
+  ['Gram Sabha seat registrations prevent duplicate accounts and overbooking', civicMigration.includes('unique(meeting_id,user_id)') && civicMigration.includes('occupied+p_seats_requested>meeting_row.seats_total') && civicWorkflows.includes('remaining_seats')]
 );
 for (const [name, passed] of checks) console.log((passed ? 'PASS ' : 'FAIL ') + name);
 if (checks.some(([, passed]) => !passed)) process.exit(1);
