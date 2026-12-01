@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-label="Animated rural paddy field and thatched hut landscape">
+<style>@media (prefers-reduced-motion: reduce){animate,animateTransform{display:none}}</style>
 <defs>
  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#b9d9e5"/><stop offset=".62" stop-color="#e7e9c9"/><stop offset="1" stop-color="#f4e5b9"/></linearGradient>
  <linearGradient id="field" x2="0" y2="1"><stop stop-color="#8eae63"/><stop offset="1" stop-color="#355f3e"/></linearGradient>
