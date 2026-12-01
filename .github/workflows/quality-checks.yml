@@ -32,6 +32,7 @@ jobs:
           node --check service-worker.js
           node --check all-services.js
           node --check citizen-app.js
-          node --check scripts/validate-static-site.mjs\n          node --check scripts/smoke-test-deployed-site.mjs
+          node --check scripts/validate-static-site.mjs
+          node --check scripts/smoke-test-deployed-site.mjs
       - name: Run portal regression checks
         run: node scripts/validate-static-site.mjs
