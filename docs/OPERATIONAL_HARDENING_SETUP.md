@@ -1,34 +1,26 @@
 # Operational hardening setup
 
-These additions are isolated from the resident-facing pages and do not alter the current portal UI.
+These additions do not alter the resident-facing UI or existing request workflows.
 
-## 1. Supabase backup verification
+## Supabase backup verification
+The scheduled GitHub Action checks the newest completed physical backup and flags backups older than 36 hours.
+Configure GitHub Actions secrets:
+- `SUPABASE_ACCESS_TOKEN`: scoped Supabase personal access token with `backups_read` permission.
+- `SUPABASE_PROJECT_REF`: this portal's Supabase project reference.
 
-The scheduled GitHub Action checks the Supabase Management API for the newest completed physical backup and fails if it is older than 36 hours.
+Without both secrets the workflow reports a skip, not a successful verification. If the plan has no managed physical backups, arrange a scheduled logical export with off-site retention. Metadata verification is not a restore test; test restores in a separate project.
 
-Add these GitHub Actions repository secrets:
-- `SUPABASE_ACCESS_TOKEN`: a scoped Supabase personal access token with the `backups_read` permission for the correct project.
-- `SUPABASE_PROJECT_REF`: the Chowduvada Supabase project reference (do not reuse a project reference from another app).
-
-Until both secrets exist, the workflow reports a skip; it does not claim backups are verified. On plans without managed physical backups, arrange a separate scheduled logical export and off-site retention. A metadata check is not a restore test; schedule a restore drill into a separate project.
-
-## 2. Complaint escalation reminders
-
-The additive migration creates a private, service-role-only idempotency ledger. The Edge Function sends a daily digest to the configured administrator mailbox for still-open complaints at 7-day age intervals (7, 14, 21 days, and so on). It includes tracking code, subject, status, age, ward and priority; it does not send resident phone numbers, addresses or complaint descriptions.
+## Overdue service-request reminders
+The actual portal schema stores submissions in `public.village_service_requests`. The additive migration creates a private service-role-only idempotency ledger referencing this table. The Edge Function emails the configured administrator a daily digest when open requests reach 7-day intervals. It includes tracking code, service title/type, status, age and ward/area, but excludes resident names, contact details and request descriptions.
 
 Before activation:
-1. Review and apply `supabase/migrations/20261202100000_complaint_escalation_reminders.sql` to the correct Supabase project after a database backup.
+1. Take a backup and apply `supabase/migrations/20261202100000_complaint_escalation_reminders.sql` to the correct Supabase project.
 2. Deploy `supabase/functions/notify-complaint-escalations` using the Supabase CLI.
-3. Set these Edge Function secrets: `COMPLAINT_ESCALATION_CRON_SECRET`, `COMPLAINT_ESCALATION_EMAIL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM`. Supabase supplies `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to Edge Functions.
-4. Add GitHub Actions repository secrets `COMPLAINT_ESCALATION_FUNCTION_URL` (the deployed function endpoint) and `COMPLAINT_ESCALATION_CRON_SECRET` (same strong random secret as the Edge Function).
-5. Run the workflow manually once with a test case before enabling routine operation.
+3. Set Edge Function secrets: `SERVICE_REQUEST_ESCALATION_CRON_SECRET`, `SERVICE_REQUEST_ESCALATION_EMAIL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM`.
+4. Set GitHub Actions secrets: `SERVICE_REQUEST_ESCALATION_FUNCTION_URL` and `SERVICE_REQUEST_ESCALATION_CRON_SECRET` (same strong random secret).
+5. Run the workflow manually and verify the test digest before relying on scheduled reminders.
 
-The reminder function does not change complaint status, assign cases, send messages to residents, or expose a new UI. It only emails the configured administrator recipient. If the migration/function/secrets are not configured, reminders are not active.
+The function never changes request statuses, assigns requests or contacts residents. It sends email only to the configured administrator. It remains inactive until the migration, deployment and secrets are configured.
 
-## 3. Regression checks
-
-The quality workflow checks that the new backup and escalation scripts remain syntactically valid and that the migration/function keep their private access boundaries. Existing sign-in, resident complaint visibility and admin authorization remain governed by the current RLS policies.
-
-## 4. Recovery and privacy
-
-Never commit Supabase access tokens, service-role keys, SMTP credentials or cron secrets. A backup should be restored only into a separate recovery project during a drill; do not automate production restore operations.
+## Privacy and recovery
+Never commit tokens, service-role keys, SMTP credentials or cron secrets. Restore backups only into a separate recovery project. A metadata check is not a restore drill.
