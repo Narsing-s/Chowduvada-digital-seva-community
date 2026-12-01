@@ -63,7 +63,7 @@ drop trigger if exists validate_project_tender_budget on public.project_tenders;
 create trigger validate_project_tender_budget before insert or update of project_id,proposed_amount on public.project_tenders for each row execute function private.validate_project_tender_budget();
 
 create or replace function public.award_project_tender(p_tender_id uuid)
-returns uuid language plpgsql security invoker set search_path='' as $
+returns uuid language plpgsql security invoker set search_path='' as $$
 declare tender_row public.project_tenders%rowtype; project_row public.development_projects%rowtype;
 begin
  if coalesce(public.is_village_admin(),false) is not true then raise exception 'Administrator access required.'; end if;
