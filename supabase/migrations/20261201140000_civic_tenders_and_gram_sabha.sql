@@ -162,7 +162,7 @@ drop policy if exists gram_sabha_registrations_read_own_admin on public.gram_sab
 create policy gram_sabha_registrations_read_own_admin on public.gram_sabha_registrations for select to authenticated using(user_id=(select auth.uid()) or public.is_village_admin()=true);
 drop policy if exists gram_sabha_registrations_admin_update on public.gram_sabha_registrations;
 create policy gram_sabha_registrations_admin_update on public.gram_sabha_registrations for update to authenticated using(public.is_village_admin()=true) with check(public.is_village_admin()=true);
-grant select,update on public.gram_sabha_registrations to authenticated;
+grant select,insert,update on public.gram_sabha_registrations to authenticated;
 
 create policy gram_sabha_registrations_insert_own on public.gram_sabha_registrations for insert to authenticated with check(
  user_id=(select auth.uid()) and status='registered'
@@ -189,6 +189,7 @@ begin
   update public.gram_sabha_meetings set registered_seats=registered_seats+new.seats_requested where id=new.meeting_id;
   return new;
  elsif tg_op='UPDATE' then
+  if new.meeting_id is distinct from old.meeting_id then raise exception 'A seat registration cannot be moved to another meeting.'; end if;
   select * into meeting_row from public.gram_sabha_meetings where id=new.meeting_id for update;
   if not found then raise exception 'Meeting not found.'; end if;
   delta := (case when new.status in ('registered','attended') then new.seats_requested else 0 end)
@@ -202,7 +203,7 @@ end;
 $$;
 revoke all on function private.apply_gram_sabha_seat_count() from public,anon,authenticated;
 drop trigger if exists apply_gram_sabha_seat_count on public.gram_sabha_registrations;
-create trigger apply_gram_sabha_seat_count before insert or update of status,seats_requested on public.gram_sabha_registrations for each row execute function private.apply_gram_sabha_seat_count();
+create trigger apply_gram_sabha_seat_count before insert or update on public.gram_sabha_registrations for each row execute function private.apply_gram_sabha_seat_count();
 
 create or replace function public.set_civic_workflow_updated_at()
 returns trigger language plpgsql set search_path='' as $$ begin new.updated_at=now(); return new; end; $$;
