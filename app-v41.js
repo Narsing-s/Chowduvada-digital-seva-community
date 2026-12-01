@@ -107,7 +107,6 @@ function updateAuthUI() {
   setCommunityPanelFromHash();
   $('#authForms')?.classList.toggle('hidden', signedIn && !isPasswordRecovery);
   $('#accountControls')?.classList.toggle('hidden', !signedIn);
-  $('#profileOpenBtn')?.classList.toggle('hidden', !signedIn);
   const adminButton=$('#adminOpenBtn');
   adminButton?.classList.toggle('hidden',!isAdmin);
   if(adminButton){ const label=adminButton.querySelector('span'); if(label) label.textContent='Admin portal'; adminButton.setAttribute('aria-label','Open admin portal'); }
@@ -531,7 +530,7 @@ async function loadAdminProjects() {
   if(!data.length){showEmpty('#adminProjectRecords','No projects have been added yet.');showEmpty('#adminProjects','No projects have been added yet.');return;}
   const html=data.map(p=>'<form class="admin-record admin-project-record" data-project-update="'+esc(p.id)+'"><div class="admin-record-main"><div class="admin-record-meta"><span>'+esc((p.category||'work').replaceAll('_',' '))+'</span><span class="admin-publish-state '+(p.published?'is-published':'is-draft')+'">'+(p.published?'Published':'Draft')+'</span></div><h4>'+esc(p.title)+'</h4><p>'+esc(p.area||'Village-wide')+'</p>'+(p.status!=='completed'?'<p class="project-current-budget"><b>Current project budget: '+(p.budget_amount?'₹'+Number(p.budget_amount).toLocaleString('en-IN'):'Not entered')+'</b></p>':'')+'<small>Added '+esc(fmtDate(p.created_at))+'</small></div><div class="project-edit-grid"><label>Work status<select name="status">'+['planned','approved','in_progress','completed','on_hold'].map(s=>'<option value="'+s+'" '+(p.status===s?'selected':'')+'>'+esc(s.replaceAll('_',' '))+'</option>').join('')+'</select></label><label>Expected completion<input name="expected_completion" type="date" value="'+esc(p.expected_completion||'')+'"></label><label>Completed date<input name="completed_date" type="date" value="'+esc(p.completed_date||'')+'"></label></div><label class="check-label"><input type="checkbox" name="published" '+(p.published?'checked':'')+'> Publicly published</label><div class="admin-record-actions"><button type="submit">Save changes</button><button type="button" data-project-edit="'+esc(p.id)+'">Edit details</button><button type="button" class="danger-action" data-project-delete="'+esc(p.id)+'">Delete project</button></div><p class="form-feedback"></p></form>').join('');
   ['#adminProjectRecords','#adminProjects'].forEach(selector=>{const root=$(selector);if(root)root.innerHTML=html;});
-  ['#adminProjectRecords','#adminProjects'].forEach(selector=>{const root=$(selector);if(!root)return;root.onclick=async event=>{const edit=event.target.closest('[data-project-edit]');if(edit&&isAdmin){const {data,error}=await supabase.from('development_projects').select('*').eq('id',edit.dataset.projectEdit).single();if(error||!data){feedback('#adminProjectFeedback',error?.message||'Project not found.',true);return;}const form=$('#adminProjectForm');form.reset();for(const [key,value] of Object.entries(data)){const field=form.elements[key];if(!field)continue;if(field.type==='checkbox')field.checked=Boolean(value);else if(field.type!=='file')field.value=value??'';}form.dataset.photoPaths=JSON.stringify({before_photos:data.before_photos||[],progress_photos:data.progress_photos||[],after_photos:data.after_photos||[]});feedback('#adminProjectFeedback','Editing project: '+data.title+'. Save the form to update it.');form.scrollIntoView({behavior:'smooth',block:'start'});return;}const button=event.target.closest('[data-project-delete]');if(!button||!isAdmin)return;if(!window.confirm('Permanently delete this development project?'))return;button.disabled=true;const {error}=await supabase.from('development_projects').delete().eq('id',button.dataset.projectDelete);if(error){feedback('#adminProjectFeedback',error.message,true);button.disabled=false;return;}feedback('#adminProjectFeedback','Project deleted.');await loadAdminProjects();await loadPublicContent();await loadAdminMetrics();};});
+  ['#adminProjectRecords','#adminProjects'].forEach(selector=>{const root=$(selector);if(!root)return;root.onclick=async event=>{const edit=event.target.closest('[data-project-edit]');if(edit&&isAdmin){const {data,error}=await supabase.from('development_projects').select('*').eq('id',edit.dataset.projectEdit).single();if(error||!data){feedback('#adminProjectFeedback',error?.message||'Project not found.',true);return;}const form=$('#adminProjectForm');form.reset();for(const [key,value] of Object.entries(data)){const field=form.elements[key];if(!field)continue;if(field.type==='checkbox')field.checked=Boolean(value);else if(field.type!=='file')field.value=value??'';}form.dataset.photoPaths=JSON.stringify({before_photos:data.before_photos||[],progress_photos:data.progress_photos||[],after_photos:data.after_photos||[]});$('[data-admin-tab="publish-project"]').click();feedback('#adminProjectFeedback','Editing project: '+data.title+'. Save the form to update it.');form.scrollIntoView({behavior:'smooth',block:'start'});return;}const button=event.target.closest('[data-project-delete]');if(!button||!isAdmin)return;if(!window.confirm('Permanently delete this development project?'))return;button.disabled=true;const {error}=await supabase.from('development_projects').delete().eq('id',button.dataset.projectDelete);if(error){feedback('#adminProjectFeedback',error.message,true);button.disabled=false;return;}feedback('#adminProjectFeedback','Project deleted.');await loadAdminProjects();await loadPublicContent();await loadAdminMetrics();};});
   $$('[data-project-update]').forEach(form=>form.addEventListener('submit',async event=>{
     event.preventDefault();const v=Object.fromEntries(new FormData(form).entries());
     const published=form.elements.published.checked;
@@ -671,6 +670,8 @@ async function handleAdminContentAction(button) {
       else if(field.type!=='file')field.value=Array.isArray(value)?value.join(', '):(value??'');
     }
     form.dataset.editing='true';
+    const formTab=cfg.form==='#adminNoticeForm'?'notices':cfg.form==='#adminServiceForm'?'services':cfg.form==='#adminEventForm'?'events':'emergency';
+    $('[data-admin-tab="'+formTab+'"]').click();
     feedback(cfg.feedback,'Editing: '+(cfg.title(row)||'record')+'. Save the form to apply changes.');
     form.scrollIntoView({behavior:'smooth',block:'start'});return;
   }
@@ -921,16 +922,16 @@ function bindAuthForms() {
     if(target==='complaints') await loadAdminComplaints();
     else if(target==='suggestions') await loadAdminSuggestions();
     else if(target==='projects') await loadAdminProjects();
-    else if(target==='publish-project') await loadAdminProjects();
-    else if(target==='notices') await loadAdminContent('public_notices');
-    else if(target==='services') await loadAdminContent('public_services');
-    else if(target==='events') await loadAdminContent('village_events');
-    else if(target==='emergency') await loadAdminContent('emergency_contacts');
+    else if(target==='publish-project'||target==='project-records') await loadAdminProjects();
+    else if(target==='notices'||target==='notice-records') await loadAdminContent('public_notices');
+    else if(target==='services'||target==='service-records') await loadAdminContent('public_services');
+    else if(target==='events'||target==='event-records') await loadAdminContent('village_events');
+    else if(target==='emergency'||target==='contact-records') await loadAdminContent('emergency_contacts');
     else if(target==='village-life') await loadAdminVillageLife();
     else if(target==='audit') await loadAdminAudit();
     else if(target==='overview') await loadAdminMetrics();
   }));
-  $('#profileOpenBtn')?.addEventListener('click',()=>{ $('#profileModal')?.classList.remove('hidden'); $('#profileEditPanel')?.classList.remove('hidden'); $$('[data-profile-panel]').forEach(b=>b.classList.toggle('active',b.dataset.profilePanel==='profileEditPanel')); });
+  $('#profileManageBtn')?.addEventListener('click',()=>{ $('#profileModal')?.classList.remove('hidden'); $('#profileEditPanel')?.classList.remove('hidden'); $('[data-profile-panel]').forEach(b=>b.classList.toggle('active',b.dataset.profilePanel==='profileEditPanel')); });
   $('#profileCloseBtn')?.addEventListener('click',()=>$('#profileModal')?.classList.add('hidden'));
   $('#profileModal')?.addEventListener('click',event=>{if(event.target.id==='profileModal')$('#profileModal').classList.add('hidden');});
   $$('[data-profile-panel]').forEach(button=>button.addEventListener('click',()=>{
