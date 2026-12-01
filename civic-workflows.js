@@ -67,8 +67,7 @@ async function loadAdminTenders(){
    '<div class="civic-admin-proposal"><b>Contractor work plan / technical proposal</b><p>'+esc(t.technical_proposal)+'</p></div>'+
    '<label>Administrator review note<textarea data-review-note>'+esc(t.admin_review||'')+'</textarea></label>'+
    '<div class="civic-actions"><select data-review-status>'+
-    '<option value="submitted" '+(t.status==='submitted'?'selected':'')+'>New submission</option>'+
-    '<option value="under_review" '+(t.status==='under_review'?'selected':'')+'>Under review</option>'+
+    '<option value="under_review" '+(['submitted','under_review'].includes(t.status)?'selected':'')+'>Under review</option>'+
     '<option value="shortlisted" '+(t.status==='shortlisted'?'selected':'')+'>Shortlisted</option>'+
     '<option value="approved" '+(approved?'selected':'')+'>Approve proposal</option>'+
     '<option value="rejected" '+(t.status==='rejected'?'selected':'')+'>Reject proposal</option>'+
