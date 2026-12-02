@@ -41,6 +41,7 @@ const checks = [
 
   ['Our Village discovery section is present and uniquely identified', (html.match(/class="cv-village-explore"/g) || []).length === 1 && html.includes('id="cvVillageExploreTitle"')],
   ['All six Our Village topics expand to reveal additional information', (html.match(/<details class="cv-story-card">/g) || []).length === 6 && (html.match(/class="cv-story-more"/g) || []).length === 6 && html.includes('Tap to view more details')],
+  ['Every Our Village topic links to its existing service or community section', (html.match(/class="cv-story-actions"/g) || []).length === 6 && ['data-service-menu-open="agriculture"','data-service-menu-open="complaints"','href="#events"','data-service-menu-open="welfare_schemes"','href="#key-contacts"','href="#connect"'].every(action => html.includes(action))],
   ['Our Village discovery content is bilingual and contains six story topics', ['LAND & LIVELIHOODS','WATER & ENVIRONMENT','CULTURE & CELEBRATIONS','LEARNING & SKILLS','PLACES & PUBLIC SPACES','PEOPLE & MEMORIES'].every(label => html.includes(label)) && html.includes('data-te="నేల & జీవనోపాధి"')],
   ['Our Village content avoids unverified population counts and private resident data', html.includes('not population counts') && html.includes('No unverified population figures, public phone numbers or personal records')],
   ['dashboard anchor unique', (html.match(/id="dashboard"/g) || []).length === 1],
