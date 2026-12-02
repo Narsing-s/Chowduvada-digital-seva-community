@@ -75,7 +75,7 @@ if (homepage) {
   }
 
   const requiredAssets = [
-    ['app-v41.js', 'text/javascript'],
+    ['app-v41.js', 'javascript'],
     ['styles.css', 'text/css'],
     ['service-worker.js', 'javascript'],
     ['manifest.webmanifest', 'application/manifest+json'],
