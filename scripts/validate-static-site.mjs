@@ -39,6 +39,9 @@ const checks = [
   ['high contrast, larger text and reduced motion controls are wired', citizenApp.includes('data-display-pref="largeText"') && citizenApp.includes('data-display-pref="highContrast"') && citizenApp.includes('data-display-pref="reducedMotion"') && citizenCss.includes('citizen-reduced-motion')],
   ['accessibility preferences do not call external services or alter resident records', !citizenApp.includes('fetch(') && !citizenApp.includes('supabase')],
 
+  ['Our Village discovery section is present and uniquely identified', (html.match(/class="cv-village-explore"/g) || []).length === 1 && html.includes('id="cvVillageExploreTitle"')],
+  ['Our Village discovery content is bilingual and contains six story topics', ['LAND & LIVELIHOODS','WATER & ENVIRONMENT','CULTURE & CELEBRATIONS','LEARNING & SKILLS','PLACES & PUBLIC SPACES','PEOPLE & MEMORIES'].every(label => html.includes(label)) && html.includes('data-te="నేల & జీవనోపాధి"')],
+  ['Our Village content avoids unverified population counts and private resident data', html.includes('not population counts') && html.includes('No unverified population figures, public phone numbers or personal records')],
   ['dashboard anchor unique', (html.match(/id="dashboard"/g) || []).length === 1],
   ['metrics container', html.includes('id="villageDashboardMetrics"')],
   ['status chart', html.includes('id="villageProjectStatusBars"')],
